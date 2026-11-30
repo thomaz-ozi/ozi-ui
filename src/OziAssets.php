@@ -92,8 +92,6 @@ class OziAssets
         'audio'        => 'components/ozi-audio/lang/{lang}.js',
     ];
 
-    /** Locales com dicionário publicado. Qualquer outro cai no fallback. */
-    protected array $supportedLocales = ['pt-BR', 'en', 'es'];
 
     /**
      * Dependências entre chaves de script — espelho PHP do `deps:` do _pluginMap
@@ -187,23 +185,31 @@ class OziAssets
      */
     protected function resolveLocale(): string
     {
-        $raw = function_exists('app') ? (string) app()->getLocale() : '';
+        return self::normalizeLocale(function_exists('app') ? (string) app()->getLocale() : '');
+    }
 
-        // 'pt_BR' | 'pt-br' | 'pt' → 'pt-BR'; 'es_ES' → 'es'; etc.
-        $norm = str_replace('_', '-', $raw);
+    /**
+     * 'pt_BR' | 'pt-br' | 'pt' → 'pt-BR'; 'es_ES' → 'es'; qualquer outro → 'en'.
+     * Pública e estática desde a 2.12.1: os comandos `ozi:check`/`ozi:upgrade` falam no
+     * idioma do app com a MESMA regra dos dicionários do JS.
+     */
+    public static function normalizeLocale(string $raw): string
+    {
+        $supported = ['pt-BR', 'en', 'es'];
+        $norm      = str_replace('_', '-', trim($raw));
 
-        foreach ($this->supportedLocales as $supported) {
-            if (strcasecmp($norm, $supported) === 0) {
-                return $supported;
+        foreach ($supported as $s) {
+            if (strcasecmp($norm, $s) === 0) {
+                return $s;
             }
         }
 
         // casa só o idioma, ignorando a região ('pt-PT' → 'pt-BR')
         $lang = strtolower(explode('-', $norm)[0] ?? '');
 
-        foreach ($this->supportedLocales as $supported) {
-            if ($lang !== '' && $lang === strtolower(explode('-', $supported)[0])) {
-                return $supported;
+        foreach ($supported as $s) {
+            if ($lang !== '' && $lang === strtolower(explode('-', $s)[0])) {
+                return $s;
             }
         }
 

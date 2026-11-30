@@ -111,6 +111,7 @@ class UnknownKeysTest extends TestCase
 
     public function test_ozi_check_lists_unknown_keys_in_blade_views(): void
     {
+        $this->app->setLocale('pt_BR');
         $views = resource_path('views/ozi-check-fixture');
         File::ensureDirectoryExists($views);
         file_put_contents($views . '/layout.blade.php', "<head>\n@oziStyles(['select'])\n</head>\n<body>\n@oziScripts(['ozi-validate', 'select'])\n</body>\n");

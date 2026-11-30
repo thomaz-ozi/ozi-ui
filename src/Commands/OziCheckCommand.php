@@ -34,9 +34,22 @@ use OziUI\Core\OziAssets;
  */
 class OziCheckCommand extends Command
 {
-    protected $signature   = 'ozi:check
-        {--lint : Confere os atributos data-ozi-* das views (OZI-W001) e se os plugins usados são carregados (OZI-W003); termina com erro se achar algo}';
-    protected $description = 'Verifica se o ecossistema ozi-ui está instalado corretamente (deriva do _pluginMap)';
+    use OziCommandText;
+
+    protected $signature   = 'ozi:check {--lint} {--lang=}';
+    protected $description = '';
+
+    /** Assinatura e descrição no idioma do app (2.12.1): aparecem no `php artisan list` e no `--help`. */
+    public function __construct()
+    {
+        $l = OziAssets::normalizeLocale((string) app()->getLocale());
+        $this->signature   = 'ozi:check
+        {--lint : ' . $this->t('check.opt.lint', [], $l) . '}
+        {--lang= : ' . $this->t('opt.lang', [], $l) . '}';
+        $this->description = $this->t('check.description', [], $l);
+
+        parent::__construct();
+    }
 
     /** Base publicada no app (public/plugins/ozi-ui) — null se não publicado. */
     protected ?string $published = null;
@@ -103,7 +116,7 @@ class OziCheckCommand extends Command
     public function handle(): int
     {
         $this->newLine();
-        $this->line('  <fg=red>ozi</><fg=#e67e22>-ui</> — Verificação do ecossistema (v2)');
+        $this->line('  <fg=red>ozi</><fg=#e67e22>-ui</> ' . $this->t('check.title'));
         $this->newLine();
 
         $this->published = public_path(config('ozi-ui.base_path', 'plugins/ozi-ui'));
@@ -113,10 +126,10 @@ class OziCheckCommand extends Command
         // Modo: publicado (assets em public/) vs rota-fallback (servidos do pacote).
         $isPublished = is_file($this->published . '/ozi.js');
         $this->line($isPublished
-            ? '  <fg=gray>Modo: publicado — assets em public/' . config('ozi-ui.base_path', 'plugins/ozi-ui') . '/.</>'
-            : '  <fg=gray>Modo: rota-fallback — assets servidos do pacote pela rota ozi-ui.asset (vendor:publish é opcional).</>');
+            ? '  <fg=gray>' . $this->t('check.mode.published', ['base' => config('ozi-ui.base_path', 'plugins/ozi-ui')]) . '</>'
+            : '  <fg=gray>' . $this->t('check.mode.route') . '</>');
         if ($this->pkg === null) {
-            $this->line('  <fg=yellow>⚠ base do pacote inacessível — só a cópia publicada será verificada.</>');
+            $this->line('  <fg=yellow>' . $this->t('check.pkg_unreachable') . '</>');
         }
         $this->newLine();
 
@@ -130,11 +143,11 @@ class OziCheckCommand extends Command
         $mapPaths = $this->parsePluginMap($this->resolvePath('core/ozi-conf.js'));
 
         if ($mapPaths === null) {
-            $this->line('  <fg=red>✘</> não foi possível ler o _pluginMap de core/ozi-conf.js');
+            $this->line('  <fg=red>✘</> ' . $this->t('check.map_unreadable'));
             $allOk = false;
             $mapPaths = [];
         } else {
-            $this->line('  <fg=gray>_pluginMap: ' . count($mapPaths) . ' arquivos declarados (fonte única)</>');
+            $this->line('  <fg=gray>' . $this->t('check.map_count', ['n' => count($mapPaths)]) . '</>');
             foreach ($mapPaths as $file) {
                 $allOk = $this->checkFile($file, 'map', quietOk: true) && $allOk;
             }
@@ -150,7 +163,7 @@ class OziCheckCommand extends Command
             array_values($assets->getAvailableStyles())
         )));
 
-        $this->line('  <fg=gray>OziAssets: ' . count($assetsPaths) . ' arquivos registrados</>');
+        $this->line('  <fg=gray>' . $this->t('check.assets_count', ['n' => count($assetsPaths)]) . '</>');
         foreach ($assetsPaths as $file) {
             $allOk = $this->checkFile($file, 'assets', quietOk: true) && $allOk;
         }
@@ -160,7 +173,7 @@ class OziCheckCommand extends Command
         if (!empty($mapPaths)) {
             // 4a. no map, fora do OziAssets (e fora das exceções) = deriva
             foreach (array_diff($mapPaths, $assetsPaths, $this->mapOnlyAllowed) as $file) {
-                $this->line("  <fg=red>✘</> deriva: <fg=white>{$file}</> está no _pluginMap mas não no OziAssets.php");
+                $this->line('  <fg=red>✘</> ' . $this->t('check.drift_map', ['file' => $file]));
                 $allOk = false;
             }
             // 4b. no OziAssets, fora do map (e fora das exceções) = deriva
@@ -168,7 +181,7 @@ class OziCheckCommand extends Command
                 if ($this->hasAllowedPrefix($file)) {
                     continue;
                 }
-                $this->line("  <fg=red>✘</> deriva: <fg=white>{$file}</> está no OziAssets.php mas não no _pluginMap");
+                $this->line('  <fg=red>✘</> ' . $this->t('check.drift_assets', ['file' => $file]));
                 $allOk = false;
             }
 
@@ -182,11 +195,11 @@ class OziCheckCommand extends Command
 
         // ── 5. Config disponível (publicado OU merge do pacote) ──────────
         if (file_exists(config_path('ozi-ui.php'))) {
-            $this->line('  <fg=green>✔</> <fg=white>config/ozi-ui.php</> <fg=gray>OK (publicado)</>');
+            $this->line('  <fg=green>✔</> <fg=white>config/ozi-ui.php</> <fg=gray>' . $this->t('check.config_published') . '</>');
         } elseif (config('ozi-ui') !== null) {
-            $this->line('  <fg=green>✔</> <fg=white>config/ozi-ui.php</> <fg=gray>OK (merge do pacote, sem publish)</>');
+            $this->line('  <fg=green>✔</> <fg=white>config/ozi-ui.php</> <fg=gray>' . $this->t('check.config_merged') . '</>');
         } else {
-            $this->line('  <fg=red>✘</> <fg=white>config/ozi-ui.php</> <fg=red>indisponível</>');
+            $this->line('  <fg=red>✘</> <fg=white>config/ozi-ui.php</> <fg=red>' . $this->t('check.config_missing') . '</>');
             $allOk = false;
         }
 
@@ -206,12 +219,12 @@ class OziCheckCommand extends Command
         // Com achado do --lint, o "Tudo certo!" contradizia a linha de baixo (e o código de saída 1):
         // a instalação está OK, mas o comando falhou. O resumo diz as duas coisas.
         if ($allOk && $lintFound > 0) {
-            $this->line('  <fg=green>✔ Instalação OK</> ozi-ui v2 instalado, sem deriva entre OziAssets e _pluginMap.');
+            $this->line('  <fg=green>' . $this->t('check.install_ok') . '</> ' . $this->t('check.summary_tail'));
         } elseif ($allOk) {
-            $this->line('  <fg=green>✔ Tudo certo!</> ozi-ui v2 instalado, sem deriva entre OziAssets e _pluginMap.');
+            $this->line('  <fg=green>' . $this->t('check.all_ok') . '</> ' . $this->t('check.summary_tail'));
         } else {
-            $this->line('  <fg=yellow>⚠ Problemas encontrados.</> Arquivo ausente das DUAS origens (public/ e pacote)');
-            $this->line('  <fg=yellow>  indica instalação corrompida. Para (re)publicar em public/, rode:</>');
+            $this->line('  <fg=yellow>' . $this->t('check.problems') . '</> ' . $this->t('check.problems_1'));
+            $this->line('  <fg=yellow>  ' . $this->t('check.problems_2') . '</>');
             $this->newLine();
             $this->line('    <fg=white>php artisan vendor:publish --tag=ozi-ui --force</>');
         }
@@ -219,7 +232,7 @@ class OziCheckCommand extends Command
         $this->newLine();
 
         if ($lintFound > 0) {
-            $this->line("  <fg=yellow>⚠ --lint: {$lintFound} achado(s) nas views.</> Corrija e rode de novo (código de saída 1).");
+            $this->line('  <fg=yellow>' . $this->t('check.lint_found', ['n' => $lintFound]) . '</> ' . $this->t('check.lint_fix'));
             $this->newLine();
         }
 
@@ -236,13 +249,13 @@ class OziCheckCommand extends Command
         $regPath = $this->resolvePath('core/ozi-attrs.json');
         $reg     = $regPath ? json_decode((string) file_get_contents($regPath), true) : null;
         if (!is_array($reg) || empty($reg['known'])) {
-            $this->line('  <fg=yellow>⚠</> --lint: <fg=white>core/ozi-attrs.json</> indisponível (pacote anterior à 2.12.0?): atributos não conferidos');
+            $this->line('  <fg=yellow>⚠</> ' . $this->t('check.lint_no_registry'));
             return 0;
         }
 
         $dir = resource_path('views');
         if (!is_dir($dir)) {
-            $this->line('  <fg=gray>--lint: sem resources/views.</>');
+            $this->line('  <fg=gray>' . $this->t('check.lint_no_views') . '</>');
             return 0;
         }
 
@@ -291,10 +304,9 @@ class OziCheckCommand extends Command
 
                     if ($isZld ? !isset($zldKnown[$name]) : !isset($known[$name])) {
                         $found++;
-                        $this->line(sprintf(
-                            "  <fg=yellow>⚠</> OZI-W001 <fg=white>%s</> atributo desconhecido <fg=white>'%s'</>%s",
-                            $where, $raw, $this->lintHint($name, $reg)
-                        ));
+                        $this->line('  <fg=yellow>⚠</> '
+                            . $this->t('check.w001', ['where' => $where, 'name' => $raw])
+                            . $this->lintHint($name, $reg));
                         continue;
                     }
 
@@ -306,22 +318,19 @@ class OziCheckCommand extends Command
 
         // plugins usados que nenhum @oziScripts carrega (OZI-W003)
         if (!$hasScript) {
-            $this->line('  <fg=gray>--lint: nenhum @oziScripts nas views (ozi.js ou carga manual): plugins carregados não conferidos.</>');
+            $this->line('  <fg=gray>' . $this->t('check.lint_no_script') . '</>');
         } elseif (!$loadsAll) {
             ksort($used);
             foreach ($used as $key => $where) {
                 if (isset($loaded[$key])) continue;
                 $found++;
-                $tip = $key === 'livewire-adapter' ? "o grupo 'livewire'" : "'{$key}'";
-                $this->line(sprintf(
-                    "  <fg=yellow>⚠</> OZI-W003 <fg=white>%s</> plugin <fg=white>'%s'</> usado e nenhum @oziScripts das views o carrega — acrescente %s",
-                    $where, $key, $tip
-                ));
+                $tip = $key === 'livewire-adapter' ? $this->t('check.w003_group') : "'{$key}'";
+                $this->line('  <fg=yellow>⚠</> ' . $this->t('check.w003', ['where' => $where, 'key' => $key, 'tip' => $tip]));
             }
         }
 
         if ($found === 0) {
-            $this->line('  <fg=green>✔</> <fg=white>--lint: atributos data-ozi-* e plugins carregados nas views</> <fg=gray>OK</>');
+            $this->line('  <fg=green>✔</> <fg=white>' . $this->t('check.lint_ok') . '</> <fg=gray>OK</>');
         }
 
         return $found;
@@ -350,14 +359,17 @@ class OziCheckCommand extends Command
     {
         $special = $reg['special'][$name] ?? null;
         if (!empty($special['suggest'])) {
-            return ' — você quis dizer ' . $this->lintQuote($special['suggest']) . '?';
+            return $this->t('check.hint.suggest', ['list' => $this->lintQuote($special['suggest'])]);
         }
         if (!empty($special['gone'])) {
-            return " — ele saiu na {$special['gone']}";
+            return $this->t('check.hint.gone', ['since' => $special['gone']]);
         }
         foreach ($reg['gonePrefixes'] ?? [] as $g) {
             if ($name === $g['prefix'] || str_starts_with($name, $g['prefix'] . '-')) {
-                return " — saiu na {$g['since']}" . (!empty($g['hint']) ? " ({$g['hint']})" : '');
+                // a dica vem do registro em português; as conhecidas têm tradução (check.registry.*)
+                $hint = !empty($g['hint']) ? $this->t('check.registry.' . $g['hint']) : '';
+                if (str_starts_with($hint, 'check.registry.')) $hint = (string) $g['hint'];
+                return $this->t('check.hint.gone_prefix', ['since' => $g['since']]) . ($hint !== '' ? " ({$hint})" : '');
             }
         }
 
@@ -374,7 +386,7 @@ class OziCheckCommand extends Command
 
         if ($ns !== null && $tail !== '') {
             $alt = str_starts_with($tail, 'zld-') ? $base . substr($tail, 4) : $base . 'zld-' . $tail;
-            if (in_array($alt, $author, true)) return ' — você quis dizer ' . $this->lintQuote([$alt]) . '?';
+            if (in_array($alt, $author, true)) return $this->t('check.hint.suggest', ['list' => $this->lintQuote([$alt])]);
         }
 
         $best = 3; $hits = [];
@@ -385,11 +397,11 @@ class OziCheckCommand extends Command
             if ($d < $best) { $best = $d; $hits = [$n]; }
             elseif ($d === $best) $hits[] = $n;
         }
-        if ($hits && count($hits) <= 3) return ' — você quis dizer ' . $this->lintQuote($hits) . '?';
+        if ($hits && count($hits) <= 3) return $this->t('check.hint.suggest', ['list' => $this->lintQuote($hits)]);
 
         if ($ns !== null && $tail !== '') {
             $ends = array_values(array_filter($author, fn ($n) => str_starts_with($n, $base) && $n !== $name && str_ends_with($n, '-' . $tail)));
-            if ($ends && count($ends) <= 3) return ' — você quis dizer ' . $this->lintQuote($ends) . '?';
+            if ($ends && count($ends) <= 3) return $this->t('check.hint.suggest', ['list' => $this->lintQuote($ends)]);
         }
 
         return '';
@@ -397,7 +409,7 @@ class OziCheckCommand extends Command
 
     protected function lintQuote(array $names): string
     {
-        return implode(' ou ', array_map(fn ($n) => "<fg=white>'{$n}'</>", $names));
+        return implode($this->t('check.hint.or'), array_map(fn ($n) => "<fg=white>'{$n}'</>", $names));
     }
 
     /**
@@ -431,16 +443,15 @@ class OziCheckCommand extends Command
                     $line = substr_count(substr($src, 0, $call[0][1]), "\n") + 1;
                     $rel  = ltrim(str_replace([base_path(), '\\'], ['', '/'], $file->getPathname()), '/');
                     $hint = $assets->suggestKey($normalized);
-                    $this->line(sprintf(
-                        "  <fg=yellow>⚠</> OZI-W002 <fg=white>%s:%d</> @%s: chave desconhecida <fg=white>'%s'</>%s",
-                        $rel, $line, $call[1][0], $key, $hint !== null ? " — você quis dizer <fg=white>'{$hint}'</>?" : ''
-                    ));
+                    $this->line('  <fg=yellow>⚠</> '
+                        . $this->t('check.w002', ['where' => $rel . ':' . $line, 'directive' => $call[1][0], 'key' => $key])
+                        . ($hint !== null ? $this->t('check.hint.suggest', ['list' => "<fg=white>'{$hint}'</>"]) : ''));
                 }
             }
         }
 
         if ($found === 0) {
-            $this->line('  <fg=green>✔</> <fg=white>chaves do @oziScripts/@oziStyles nas views</> <fg=gray>OK</>');
+            $this->line('  <fg=green>✔</> <fg=white>' . $this->t('check.keys_ok') . '</> <fg=gray>OK</>');
         }
 
         return $found;
@@ -459,22 +470,22 @@ class OziCheckCommand extends Command
         }
 
         if ($src !== null) {
-            $this->line(sprintf('  <fg=green>✔</> <fg=white>%-58s</> <fg=gray>OK (%s)</>', $file, $src));
+            $this->line(sprintf('  <fg=green>✔</> <fg=white>%-58s</> <fg=gray>%s</>', $file, $this->t('check.file_ok', ['src' => $this->t('check.src.' . $src)])));
             return true;
         }
 
-        $this->line(sprintf('  <fg=red>✘</> <fg=white>%-58s</> <fg=red>ausente das 2 origens (%s)</>', $file, $label));
+        $this->line(sprintf('  <fg=red>✘</> <fg=white>%-58s</> <fg=red>%s</>', $file, $this->t('check.file_missing', ['label' => $label])));
         return false;
     }
 
-    /** Origem onde o arquivo existe: 'publicado', 'pacote' ou null. */
+    /** Origem onde o arquivo existe: 'published', 'package' ou null (o texto sai pelo t()). */
     protected function locate(string $file): ?string
     {
         if ($this->published !== null && is_file($this->published . '/' . $file)) {
-            return 'publicado';
+            return 'published';
         }
         if ($this->pkg !== null && is_file($this->pkg . '/' . $file)) {
-            return 'pacote';
+            return 'package';
         }
         return null;
     }
@@ -503,7 +514,7 @@ class OziCheckCommand extends Command
         $mapDeps = $this->parsePluginDeps($this->resolvePath('core/ozi-conf.js'));
 
         if ($mapDeps === null) {
-            $this->line('  <fg=yellow>⚠</> não foi possível ler o <fg=white>deps:</> do _pluginMap — deriva de deps não verificada');
+            $this->line('  <fg=yellow>⚠</> ' . $this->t('check.deps_unreadable'));
             return true;
         }
 
@@ -532,10 +543,9 @@ class OziCheckCommand extends Command
             sort($actual);
 
             if ($expected !== $actual) {
-                $this->line(
-                    "  <fg=red>✘</> deriva de deps: <fg=white>{$key}</> — _pluginMap diz ["
-                    . implode(', ', $expected) . '], OziAssets diz [' . implode(', ', $actual) . ']'
-                );
+                $this->line('  <fg=red>✘</> ' . $this->t('check.deps_drift', [
+                    'key' => $key, 'map' => implode(', ', $expected), 'php' => implode(', ', $actual),
+                ]));
                 $ok = false;
             }
         }

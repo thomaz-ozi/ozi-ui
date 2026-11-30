@@ -18,6 +18,7 @@ class OziUpgradeCommandTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->app->setLocale('pt_BR'); // as asserções conferem o texto em português (2.12.1: o comando fala no idioma do app)
         $this->published = public_path('plugins/ozi-ui');
         $this->marker    = storage_path('app/ozi-ui.version');
         $this->views     = resource_path('views/ozi-upgrade-fixture');

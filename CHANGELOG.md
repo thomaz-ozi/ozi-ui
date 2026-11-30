@@ -6,9 +6,15 @@ listed where they changed.
 
 ## [Unreleased]
 
+### Changed
+- `ozi:check` and `ozi:upgrade` speak the app's language: `en`, `pt-BR` or `es`, from the Laravel locale with the
+  same rule as the JavaScript dictionaries (anything else falls back to English). Until now they always printed
+  Portuguese. `--lang=` overrides the locale; `ozi:upgrade` passes it on to the `ozi:check --lint` it runs. The
+  warning codes (`OZI-W001`/`W002`/`W003`), file paths and attribute names are the same in every language.
+
 ### Fixed
-- `ozi:check --lint`: with findings, the summary no longer says "Tudo certo!" right above the findings line
-  (the command exits with code 1). It now reads "Instalação OK" and then the findings.
+- `ozi:check --lint`: with findings, the summary no longer says "All good!" right above the findings line
+  (the command exits with code 1). It now says the installation is OK and then gives the findings.
 
 ## [2.12.0] — 2026-11-28
 

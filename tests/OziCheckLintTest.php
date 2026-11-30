@@ -16,6 +16,7 @@ class OziCheckLintTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->app->setLocale('pt_BR'); // as asserções conferem o texto em português (2.12.1: o comando fala no idioma do app)
         $this->views = resource_path('views/ozi-lint-fixture');
         File::deleteDirectory($this->views);
         File::ensureDirectoryExists($this->views);

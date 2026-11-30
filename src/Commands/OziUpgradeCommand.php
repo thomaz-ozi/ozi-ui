@@ -4,6 +4,7 @@ namespace OziUI\Core\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
+use OziUI\Core\OziAssets;
 
 /**
  * `php artisan ozi:upgrade` (2.12.0) — o passo depois do `composer update ozi-ui/core`.
@@ -21,10 +22,23 @@ use Illuminate\Support\Facades\File;
  */
 class OziUpgradeCommand extends Command
 {
-    protected $signature   = 'ozi:upgrade
-        {--dry-run : Mostra o que mudaria, sem copiar nem marcar a versão}
-        {--no-lint : Não roda o ozi:check --lint no fim}';
-    protected $description = 'Depois do composer update: atualiza a cópia publicada dos assets, lista o que mudou (segurança em destaque) e roda o ozi:check --lint';
+    use OziCommandText;
+
+    protected $signature   = 'ozi:upgrade {--dry-run} {--no-lint} {--lang=}';
+    protected $description = '';
+
+    /** Assinatura e descrição no idioma do app (2.12.1). */
+    public function __construct()
+    {
+        $l = OziAssets::normalizeLocale((string) app()->getLocale());
+        $this->signature   = 'ozi:upgrade
+        {--dry-run : ' . $this->t('upgrade.opt.dry', [], $l) . '}
+        {--no-lint : ' . $this->t('upgrade.opt.no_lint', [], $l) . '}
+        {--lang= : ' . $this->t('opt.lang', [], $l) . '}';
+        $this->description = $this->t('upgrade.description', [], $l);
+
+        parent::__construct();
+    }
 
     public function handle(): int
     {
@@ -36,17 +50,18 @@ class OziUpgradeCommand extends Command
         $prev    = is_file($marker) ? trim((string) file_get_contents($marker)) : null;
 
         $this->newLine();
-        $this->line('  <fg=red>ozi</><fg=#e67e22>-ui</> — Atualização' . ($dry ? ' <fg=gray>(--dry-run: nada é gravado)</>' : ''));
+        $this->line('  <fg=red>ozi</><fg=#e67e22>-ui</> ' . $this->t('upgrade.title') . ($dry ? ' <fg=gray>' . $this->t('upgrade.dry_note') . '</>' : ''));
         $this->newLine();
-        $this->line("  Versão instalada: <fg=white>{$version}</>" . ($prev !== null && $prev !== '' && $prev !== $version ? " <fg=gray>(antes: {$prev})</>" : ''));
+        $this->line('  ' . $this->t('upgrade.installed', ['v' => $version])
+            . ($prev !== null && $prev !== '' && $prev !== $version ? ' <fg=gray>' . $this->t('upgrade.before', ['v' => $prev]) . '</>' : ''));
         $this->newLine();
 
         // ── 1. cópia publicada ───────────────────────────────────────────
         $published = public_path(trim((string) config('ozi-ui.base_path', 'plugins/ozi-ui'), '/'));
         if (!is_file($published . '/ozi.js')) {
-            $this->line('  <fg=gray>Sem cópia publicada em public/: os assets saem do pacote pela rota ozi-ui.asset. Nada a copiar.</>');
+            $this->line('  <fg=gray>' . $this->t('upgrade.no_published') . '</>');
         } elseif (!is_dir($pkg)) {
-            $this->line('  <fg=red>✘</> pasta de assets do pacote não encontrada: ' . $pkg);
+            $this->line('  <fg=red>✘</> ' . $this->t('upgrade.pkg_missing', ['path' => $pkg]));
             return self::FAILURE;
         } else {
             $this->syncPublished($pkg, $published, $dry);
@@ -67,7 +82,7 @@ class OziUpgradeCommand extends Command
             return self::SUCCESS;
         }
 
-        return $this->call('ozi:check', ['--lint' => true]);
+        return $this->call('ozi:check', ['--lint' => true, '--lang' => $this->textLocale()]);
     }
 
     /** Copia do pacote para a cópia publicada só o que é novo ou diferente. */
@@ -94,24 +109,23 @@ class OziUpgradeCommand extends Command
         }
 
         $label = str_replace([base_path(), '\\'], ['', '/'], $published);
-        $verb  = $dry ? 'seriam atualizados' : 'atualizados';
+        $verb  = $this->t($dry ? 'upgrade.verb_dry' : 'upgrade.verb');
         if ($new + $changed === 0) {
-            $this->line("  <fg=green>✔</> Cópia publicada <fg=white>" . ltrim($label, '/') . "</> já igual ao pacote <fg=gray>({$same} arquivos)</>");
+            $this->line('  <fg=green>✔</> ' . $this->t('upgrade.copy_same', ['path' => ltrim($label, '/'), 'n' => $same]));
         } else {
-            $this->line(sprintf(
-                '  <fg=green>✔</> Cópia publicada <fg=white>%s</>: %d %s, %d novos <fg=gray>(%d iguais)</>',
-                ltrim($label, '/'), $changed, $verb, $new, $same
-            ));
+            $this->line('  <fg=green>✔</> ' . $this->t('upgrade.copy_changed', [
+                'path' => ltrim($label, '/'), 'changed' => $changed, 'verb' => $verb, 'new' => $new, 'same' => $same,
+            ]));
         }
 
         $stale = array_diff_key($pubFiles, $pkgFiles);
         if ($stale) {
             ksort($stale);
-            $this->line('  <fg=yellow>⚠</> ' . count($stale) . ' arquivo(s) da cópia não existem mais no pacote (não apagados; confira se o app usa):');
+            $this->line('  <fg=yellow>⚠</> ' . $this->t('upgrade.stale', ['n' => count($stale)]));
             foreach (array_slice(array_keys($stale), 0, 10) as $rel) {
                 $this->line("      <fg=white>{$rel}</>");
             }
-            if (count($stale) > 10) $this->line('      <fg=gray>... e mais ' . (count($stale) - 10) . '</>');
+            if (count($stale) > 10) $this->line('      <fg=gray>' . $this->t('upgrade.stale_more', ['n' => count($stale) - 10]) . '</>');
         }
     }
 
@@ -133,16 +147,16 @@ class OziUpgradeCommand extends Command
     protected function listChanges(string $changelog, ?string $prev, string $version): void
     {
         if ($prev === null || $prev === '') {
-            $this->line('  <fg=gray>Primeira vez do ozi:upgrade neste app: a próxima atualização vai listar o que mudou desde esta.</>');
-            $this->line('  <fg=gray>Histórico completo: vendor/ozi-ui/core/CHANGELOG.md</>');
+            $this->line('  <fg=gray>' . $this->t('upgrade.first_run') . '</>');
+            $this->line('  <fg=gray>' . $this->t('upgrade.history') . '</>');
             return;
         }
         if ($prev === $version) {
-            $this->line("  <fg=gray>Já estava na {$version}: nada novo no changelog.</>");
+            $this->line('  <fg=gray>' . $this->t('upgrade.same', ['v' => $version]) . '</>');
             return;
         }
         if (!is_file($changelog)) {
-            $this->line('  <fg=gray>CHANGELOG.md do pacote não encontrado.</>');
+            $this->line('  <fg=gray>' . $this->t('upgrade.no_changelog') . '</>');
             return;
         }
 
@@ -164,23 +178,24 @@ class OziUpgradeCommand extends Command
         }
 
         if (!$rows) {
-            $this->line("  <fg=gray>Nenhuma versão entre {$prev} e {$version} no changelog.</>");
+            $this->line('  <fg=gray>' . $this->t('upgrade.none_between', ['prev' => $prev, 'v' => $version]) . '</>');
             return;
         }
 
         $sec = array_sum(array_map(fn ($r) => count($r[1]), $rows));
-        $this->line(sprintf('  Desde a %s: %d versão(ões)%s', $prev, count($rows), $sec ? ", <fg=red>{$sec} correção(ões) de segurança</>" : ''));
+        $this->line('  ' . $this->t('upgrade.since', ['prev' => $prev, 'n' => count($rows)])
+            . ($sec ? $this->t('upgrade.since_sec', ['n' => $sec]) : ''));
         foreach ($rows as [$v, $security, $fixed, $added]) {
             $parts = [];
-            if ($security) $parts[] = '<fg=red>segurança (' . count($security) . ')</>';
-            if ($fixed)    $parts[] = "correções ({$fixed})";
-            if ($added)    $parts[] = "novidades ({$added})";
+            if ($security) $parts[] = '<fg=red>' . $this->t('upgrade.row_security', ['n' => count($security)]) . '</>';
+            if ($fixed)    $parts[] = $this->t('upgrade.row_fixed', ['n' => $fixed]);
+            if ($added)    $parts[] = $this->t('upgrade.row_added', ['n' => $added]);
             $this->line("    <fg=white>{$v}</>  " . ($parts ? implode(' · ', $parts) : '<fg=gray>—</>'));
             foreach ($security as $t) {
                 $this->line('        <fg=red>!</> ' . strip_tags(str_replace('`', '', $t)));
             }
         }
-        $this->line('  <fg=gray>Detalhes: vendor/ozi-ui/core/CHANGELOG.md</>');
+        $this->line('  <fg=gray>' . $this->t('upgrade.details') . '</>');
     }
 
     /**

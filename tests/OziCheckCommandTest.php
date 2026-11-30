@@ -11,6 +11,7 @@ class OziCheckCommandTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->app->setLocale('pt_BR'); // as asserções conferem o texto em português (2.12.1: o comando fala no idioma do app)
 
         $this->published = public_path('plugins/ozi-ui');
         File::deleteDirectory(public_path('plugins'));
