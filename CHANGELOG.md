@@ -6,6 +6,18 @@ listed where they changed.
 
 ## [Unreleased]
 
+## [2.12.1] — 2026-11-29
+
+### Security
+- **`ozi-editor`: content keeps only the editor's own classes.** The sanitizer restored the `class` of any
+  element as it came, so HTML from a third party (a direct POST, a paste) could carry the host's layout
+  classes, e.g. `class="position-fixed top-0 start-0 w-100 h-100"` on Bootstrap: a layer over the whole page,
+  with a link inside. Now only the classes of that editor's `data-ozi-editor-class` (the "Classes" dropdown,
+  the only ones the editor writes) survive loading, `setValue`, leaving source mode and pasting; without
+  `data-ozi-editor-class`, no class does. Saved content with other classes loses them the next time it is
+  opened in the editor (listed in `lastSanitize.removed`). `ozi-editor` 4.10.4, `ozi-editor-sanitize` 1.3.0
+  (new option `sanitize(html, { classes })`). Keep sanitizing on the server before rendering.
+
 ### Added
 - **Laravel Boost guidelines** (`resources/boost/guidelines/core.blade.php`). With [Laravel Boost](https://laravel.com/docs/boost)
   installed, `php artisan boost:install` (or `boost:update`) offers them for `ozi-ui/core`: which component to use, where the
@@ -727,7 +739,8 @@ Version 2: every plugin rewritten in plain JavaScript, no jQuery, zero runtime d
 A v1 compatibility ramp (jQuery shims, `zld*` aliases) is included and opt-in. `ozi-copy` and
 `ozi-paste` were discontinued. See the [migration guide](https://oziui.com/en/docs/migration).
 
-[Unreleased]: https://github.com/thomaz-ozi/ozi-ui/compare/v2.12.0...HEAD
+[Unreleased]: https://github.com/thomaz-ozi/ozi-ui/compare/v2.12.1...HEAD
+[2.12.1]: https://github.com/thomaz-ozi/ozi-ui/compare/v2.12.0...v2.12.1
 [2.12.0]: https://github.com/thomaz-ozi/ozi-ui/compare/v2.11.9...v2.12.0
 [2.11.9]: https://github.com/thomaz-ozi/ozi-ui/compare/v2.11.8...v2.11.9
 [2.11.8]: https://github.com/thomaz-ozi/ozi-ui/compare/v2.11.7...v2.11.8

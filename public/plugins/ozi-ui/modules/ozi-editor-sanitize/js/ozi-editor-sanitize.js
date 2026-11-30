@@ -2,8 +2,8 @@
  * ------------------------------------------
  * ozi-editor-sanitize
  * ------------------------------------------
- * Ver: 1.2.2
- * 2026-11-19
+ * Ver: 1.3.0
+ * 2026-11-29
  *
  * Responsabilidade:
  *   - Motor puro de sanitizacao de HTML para o ozi-editor (whitelist de tags,
@@ -29,6 +29,17 @@
  * Expoe: OZI.modules.editorSanitize, window.OziEditorSanitize (compat)
  *
  * Changelog:
+ *   - v1.3.0: [SEGURANCA] `class` deixa de passar sem validacao. Ate a 1.2.2 o
+ *       `_cleanNode` restaurava a classe de QUALQUER elemento como veio: num
+ *       host Bootstrap/Tailwind, HTML de terceiro (POST direto, colar) entregava
+ *       `class="position-fixed top-0 start-0 w-100 h-100"` = camada por cima da
+ *       pagina inteira (phishing clicavel com `<a>` dentro). Agora so sobrevive
+ *       a classe listada em `opts.classes` (array ou string separada por
+ *       espaco); sem a lista, nenhuma. O ozi-editor 4.10.4 passa as classes do
+ *       proprio `data-ozi-editor-class` (as do dropdown "Classes"), unicas que
+ *       ele grava no conteudo. Classe removida entra no relatorio `removed`
+ *       (attr `class`), como qualquer atributo. Muda a saida de quem tinha
+ *       conteudo salvo com classes fora dessa lista.
  *   - v1.2.2: [SEGURANCA] 3 falhas de XSS achadas na auditoria de 2026-11-19
  *       (aceite-editor-sanitize-ataques.html, 40+ cargas nos dois perfis):
  *       (1) parse no documento da pagina: <img>/<video>/<audio>/<details>
@@ -400,7 +411,28 @@
        ozi:editor-sanitized). */
     function _makeCtx(opts) {
         var p = opts && opts.profile;
-        return { profile: PROFILES[p] ? p : 'default', removed: [], renamed: [] };
+        return { profile: PROFILES[p] ? p : 'default', removed: [], renamed: [], classes: _classSet(opts && opts.classes) };
+    }
+
+    /* [1.3.0, SEGURANCA] classes permitidas: array de nomes (cada item pode ter
+       varios separados por espaco, como o `cls` do data-ozi-editor-class) ou
+       string. So nome de classe CSS comum passa para o conjunto. */
+    function _classSet(list) {
+        var set = {};
+        if (list == null) return set;
+        var items = Array.isArray(list) ? list : [list];
+        items.forEach(function (item) {
+            String(item == null ? '' : item).split(/\s+/).forEach(function (c) {
+                if (/^-?[_a-zA-Z][_a-zA-Z0-9:\/.\-\[\]%]*$/.test(c)) set[c] = true;
+            });
+        });
+        return set;
+    }
+
+    function _allowedClasses(raw, ctx) {
+        return String(raw || '').split(/\s+/).filter(function (c) {
+            return c && ctx.classes[c] === true;
+        }).join(' ');
     }
 
     /* [1.2.2, SEGURANCA] documento INERTE para o parse. Antes era
@@ -569,7 +601,7 @@
             var savedEmail  = isEmail ? _emailStyleWhitelist(child) : null;
             var savedTblAt  = (isEmail && EMAIL_TABLE_TAGS[tag]) ? _emailTableAttrs(child) : null;
             var savedAlign  = child.style && child.style.textAlign;
-            var savedClass  = child.getAttribute('class') || '';
+            var savedClass  = _allowedClasses(child.getAttribute('class'), ctx);
             var savedHref   = (tag === 'A')   ? child.getAttribute('href') : null;
             var savedSrc    = (tag === 'IMG') ? child.getAttribute('src')  : null;
             var savedAlt    = (tag === 'IMG') ? child.getAttribute('alt')  : null;

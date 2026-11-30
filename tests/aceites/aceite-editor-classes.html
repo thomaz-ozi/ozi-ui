@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OZI-UI v2 — Aceite ozi-editor (classes no sanitizador)</title>
+<style>
+    body { font-family: system-ui, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; }
+    h1 { font-size: 1.2rem; } .pass { color: #15803d; } .fail { color: #b91c1c; }
+    li { margin: .35rem 0; } code { background: #f3f4f6; padding: 0 .3em; border-radius: 3px; }
+    #veredito { font-weight: bold; font-size: 1.1rem; margin-top: 1rem; }
+</style>
+</head>
+<body>
+<h1>OZI-UI v2 — Aceite ozi-editor <small>(classes no sanitizador, 4.10.4 / sanitize 1.3.0)</small></h1>
+<p>Critério: o conteúdo que entra no editor (init, <code>setValue</code>, colar) só mantém as classes do
+<code>data-ozi-editor-class</code> daquele editor (as do dropdown "Classes"). Classe de layout do host
+(<code>position-fixed w-100 h-100</code>) sai, e sai do relatório <code>lastSanitize.removed</code>.
+Sem <code>data-ozi-editor-class</code>, nenhuma classe fica.</p>
+<ul id="resultados"></ul>
+<div id="veredito">aguardando boot…</div>
+
+<textarea name="com" data-ozi-editor-html="com"
+          data-ozi-editor-tools="bold,classes"
+          data-ozi-editor-class="destaque:Destaque, text-red-600 font-bold:Vermelho"><p class="position-fixed top-0 start-0 w-100 h-100 destaque">abre</p></textarea>
+
+<textarea name="sem" data-ozi-editor-html="sem"
+          data-ozi-editor-tools="bold"><p class="destaque fixed inset-0">abre</p></textarea>
+
+<script src="../plugins/ozi-ui/ozi.js"></script>
+<script>
+    oziConf({ plugins: ['editor'], lang: 'pt-BR' });
+
+    var erros = [];
+    window.addEventListener('error', function (ev) {
+        if (ev.message === 'Script error.' && !ev.filename && !ev.lineno) return;
+        erros.push((ev.message || 'error') + ' @ ' + ev.filename + ':' + ev.lineno);
+    });
+
+    function check(nome, ok, extra) {
+        var li = document.createElement('li');
+        li.className = ok ? 'pass' : 'fail';
+        li.textContent = (ok ? '✓ ' : '✗ ') + nome + (extra && !ok ? ' — ' + extra : '');
+        document.getElementById('resultados').appendChild(li);
+        return ok;
+    }
+    function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+    var vered = document.getElementById('veredito');
+    var watchdog = setTimeout(function () {
+        vered.textContent = '✗ FALHOU — testes não terminaram em 9s';
+        vered.className = 'fail';
+    }, 9000);
+
+    OZI.ready(function () {
+        (async function () {
+            var todos = true;
+            await wait(150);
+            var api = OZI.components.editor;
+            var com = api.get('com'), sem = api.get('sem');
+            todos = check('os dois editores montaram', !!com && !!sem) && todos;
+
+            // 1. init: o conteúdo inicial do textarea passa pelo sanitizador
+            todos = check('1a init com data-ozi-editor-class: fica só "destaque"',
+                com.content.innerHTML === '<p class="destaque">abre</p>', com.content.innerHTML) && todos;
+            todos = check('1b init sem data-ozi-editor-class: nenhuma classe',
+                sem.content.innerHTML === '<p>abre</p>', sem.content.innerHTML) && todos;
+            todos = check('1c a classe removida aparece no relatório lastSanitize.removed',
+                (com.lastSanitize.removed || []).some(function (r) { return r.type === 'attr' && r.name === 'class'; }),
+                JSON.stringify(com.lastSanitize)) && todos;
+
+            // 2. setValue: o mesmo caminho
+            api.value('com', '<p class="fixed inset-0 text-red-600 font-bold">a</p><p><span class="w-100 destaque">b</span></p>');
+            await wait(30);
+            todos = check('2a setValue: classes de várias palavras do dropdown ficam, as do host saem',
+                com.content.innerHTML === '<p class="text-red-600 font-bold">a</p><p><span class="destaque">b</span></p>',
+                com.content.innerHTML) && todos;
+
+            // 3. round-trip: setValue(getValue()) não perde classe permitida
+            var v = com.getValue();
+            api.value('com', v); await wait(30);
+            todos = check('3a round-trip setValue(getValue()) estável', com.getValue() === v, com.getValue() + ' ≠ ' + v) && todos;
+
+            // 4. colar HTML: mesmo filtro
+            com.content.focus();
+            var r = document.createRange(); r.selectNodeContents(com.content); r.collapse(false);
+            var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+            var dt = new DataTransfer();
+            dt.setData('text/html', '<p class="position-fixed destaque">colado</p>');
+            dt.setData('text/plain', 'colado');
+            com.content.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+            await wait(50);
+            // o navegador pode fundir o trecho no parágrafo existente: o que importa é o texto ter
+            // entrado e nenhuma classe do host ter vindo junto
+            todos = check('4a colar: o trecho colado entra sem a classe do host',
+                /colado/.test(com.content.textContent) && !/position-fixed/.test(com.content.innerHTML), com.content.innerHTML) && todos;
+
+            await wait(100);
+            todos = check('zero erros JS', erros.length === 0, erros.join(' | ')) && todos;
+
+            clearTimeout(watchdog);
+            vered.textContent = todos ? '✓ ACEITE ozi-editor (classes): PASSOU' : '✗ ACEITE ozi-editor (classes): FALHOU';
+            vered.className = todos ? 'pass' : 'fail';
+        })().catch(function (err) {
+            clearTimeout(watchdog);
+            check('exceção não tratada no teste', false, String(err) + (err && err.stack ? ' | ' + err.stack : ''));
+            vered.textContent = '✗ ACEITE ozi-editor (classes): FALHOU (exceção)';
+            vered.className = 'fail';
+        });
+    });
+</script>
+</body>
+</html>

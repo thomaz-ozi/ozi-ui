@@ -2,8 +2,8 @@
  * ------------------------------------------
  * ozi-editor
  * ------------------------------------------
- * Ver: 4.10.3
- * 2026-11-26
+ * Ver: 4.10.4
+ * 2026-11-29
  *
  * Editor WYSIWYG (contenteditable) com toolbar declarativa, modos html/md,
  * dropdowns de heading/classes, source view, sanitizacao e validacao.
@@ -19,6 +19,12 @@
  *   ozi:editor-sanitized (4.10.0)
  *
  * Changelog:
+ *   - v4.10.4: [SEGURANCA] o sanitizador (ozi-editor-sanitize 1.3.0) so mantem as classes
+ *       que este editor grava: as do `data-ozi-editor-class` (dropdown "Classes"). Passadas
+ *       nos 3 pontos que sanitizam (carregar/setValue/sair do codigo, colar, colar formatado)
+ *       por `_sanitizeClasses()`. Antes qualquer classe passava, e HTML de terceiro num host
+ *       Bootstrap/Tailwind podia cobrir a pagina (`position-fixed w-100 h-100`). Sem
+ *       `data-ozi-editor-class`, nenhuma classe fica no conteudo.
  *   - v4.10.3: [FIX] Editor obrigatório não barrava o envio: o adapter só lia
  *       `data-ozi-editor-required` (o genérico `data-ozi-required="true"`, que a doc do validate
  *       ensina, era ignorado), e o gate do validate só enxerga campo marcado com
@@ -799,7 +805,7 @@
         return mod;
     }
 
-    function _sanitizeHtml(html, profile) { return _sanitizerModule().sanitizeHtml(html, { profile: profile }); }
+    function _sanitizeHtml(html, profile, classes) { return _sanitizerModule().sanitizeHtml(html, { profile: profile, classes: classes }); }
     function _isSafeUrl(url)     { return _sanitizerModule().isSafeUrl(url); }
 
     /* ─────────────────────────────────────────────
@@ -2922,7 +2928,7 @@
                 if (!htmlItem) return navigator.clipboard.readText().then(insertPlain, onClipboardError);
 
                 return htmlItem.getType('text/html').then(function (blob) { return blob.text(); }).then(function (html) {
-                    document.execCommand('insertHTML', false, _sanitizeHtml(html, self.sanitizeProfile));
+                    document.execCommand('insertHTML', false, _sanitizeHtml(html, self.sanitizeProfile, self._sanitizeClasses()));
                     afterInsert();
                 });
             }).catch(onClipboardError);
@@ -3040,8 +3046,14 @@
        perda era silenciosa: o textarea seguia com o HTML cru e a primeira
        tecla gravava a versao limpa no banco. Colar NAO passa por aqui — limpar
        o que vem do Word e o esperado, avisar seria ruido. */
+    /* [v4.10.4, SEGURANCA] classes que o sanitizador deixa passar: so as do dropdown
+       "Classes" (data-ozi-editor-class), unicas que o editor grava no conteudo. */
+    OziEditor.prototype._sanitizeClasses = function () {
+        return (this.classDefs || []).map(function (d) { return d.cls; });
+    };
+
     OziEditor.prototype._sanitizeLoad = function (html, source) {
-        var res = _sanitizerModule().sanitize(html, { profile: this.sanitizeProfile });
+        var res = _sanitizerModule().sanitize(html, { profile: this.sanitizeProfile, classes: this._sanitizeClasses() });
         this.lastSanitize = { removed: res.removed, renamed: res.renamed, profile: res.profile };
         if (res.removed.length) {
             if (this.debug) {
@@ -4175,7 +4187,7 @@
             var clip = e.clipboardData || window.clipboardData;
             var html = clip ? clip.getData('text/html') : '';
             var text = clip ? clip.getData('text/plain') : '';
-            if (html)      { document.execCommand('insertHTML', false, _sanitizeHtml(html, self.sanitizeProfile)); }
+            if (html)      { document.execCommand('insertHTML', false, _sanitizeHtml(html, self.sanitizeProfile, self._sanitizeClasses())); }
             else if (text) { document.execCommand('insertText', false, text); }
             self._saveSelection();
             self._syncToTextarea();

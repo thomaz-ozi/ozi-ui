@@ -85,12 +85,44 @@ Este aceite testa <code>window.OziEditorSanitize</code> diretamente — sem carr
                 mod.sanitizeHtml('<p><img></p>') === '<p></p>',
                 mod.sanitizeHtml('<p><img></p>')) && todos;
 
-            // class sobrevive (comportamento uniforme pra qualquer tag permitida,
-            // mesmo caminho de <p class="...">) — só onerror (não está na lista de
-            // atributos salvos) é removido
-            todos = check('<img src="https://..." alt="foto" class="y"> sobrevive com src/alt/class intactos, onerror removido',
-                mod.sanitizeHtml('<p><img src="https://x.com/a.png" alt="foto" onerror="x()" class="y"></p>') === '<p><img class="y" src="https://x.com/a.png" alt="foto"></p>',
+            // [1.3.0] class só sobrevive se estiver em opts.classes; sem a lista, sai.
+            // onerror (fora da lista de atributos salvos) sai sempre
+            todos = check('<img src="https://..." alt="foto" class="y"> sem lista de classes: src/alt intactos, class e onerror removidos',
+                mod.sanitizeHtml('<p><img src="https://x.com/a.png" alt="foto" onerror="x()" class="y"></p>') === '<p><img src="https://x.com/a.png" alt="foto"></p>',
                 mod.sanitizeHtml('<p><img src="https://x.com/a.png" alt="foto" onerror="x()" class="y"></p>')) && todos;
+            todos = check('<img ... class="y"> com classes:["y"]: class mantida',
+                mod.sanitizeHtml('<p><img src="https://x.com/a.png" alt="foto" class="y"></p>', { classes: ['y'] }) === '<p><img class="y" src="https://x.com/a.png" alt="foto"></p>',
+                mod.sanitizeHtml('<p><img src="https://x.com/a.png" alt="foto" class="y"></p>', { classes: ['y'] })) && todos;
+
+            // ---- [1.3.0, SEGURANCA] classes: só as permitidas ----
+            var overlay = '<p class="position-fixed top-0 start-0 w-100 h-100"><a href="https://phish.example">Entrar</a></p>';
+            todos = check('overlay de classe do host (position-fixed w-100 h-100) perde todas as classes sem lista',
+                mod.sanitizeHtml(overlay) === '<p><a href="https://phish.example">Entrar</a></p>',
+                mod.sanitizeHtml(overlay)) && todos;
+            todos = check('com classes:["destaque"], o overlay continua sem nenhuma classe',
+                mod.sanitizeHtml(overlay, { classes: ['destaque'] }) === '<p><a href="https://phish.example">Entrar</a></p>',
+                mod.sanitizeHtml(overlay, { classes: ['destaque'] })) && todos;
+            todos = check('mistura: fica só a permitida, na ordem original',
+                mod.sanitizeHtml('<p class="fixed destaque inset-0 aviso">x</p>', { classes: ['aviso', 'destaque'] }) === '<p class="destaque aviso">x</p>',
+                mod.sanitizeHtml('<p class="fixed destaque inset-0 aviso">x</p>', { classes: ['aviso', 'destaque'] })) && todos;
+            todos = check('item da lista com várias classes (como o cls do data-ozi-editor-class) libera cada uma',
+                mod.sanitizeHtml('<span class="text-red-600 font-bold">x</span>', { classes: ['text-red-600 font-bold'] }) === '<span class="text-red-600 font-bold">x</span>',
+                mod.sanitizeHtml('<span class="text-red-600 font-bold">x</span>', { classes: ['text-red-600 font-bold'] })) && todos;
+            todos = check('lista como string separada por espaço também vale',
+                mod.sanitizeHtml('<p class="a b c">x</p>', { classes: 'a c' }) === '<p class="a c">x</p>',
+                mod.sanitizeHtml('<p class="a b c">x</p>', { classes: 'a c' })) && todos;
+            todos = check('classe vazia não deixa atributo class="" para trás',
+                mod.sanitizeHtml('<p class="z">x</p>', { classes: ['a'] }) === '<p>x</p>',
+                mod.sanitizeHtml('<p class="z">x</p>', { classes: ['a'] })) && todos;
+            var repCls = mod.sanitize('<p class="position-fixed">x</p>');
+            todos = check('classe removida entra no relatório removed (attr class)',
+                repCls.removed.some(function (r) { return r.type === 'attr' && r.name === 'class'; }),
+                JSON.stringify(repCls.removed)) && todos;
+            todos = check('perfil email segue a mesma regra de classe',
+                mod.sanitizeHtml('<div class="fixed inset-0">x</div>', { profile: 'email' }) === '<div>x</div>',
+                mod.sanitizeHtml('<div class="fixed inset-0">x</div>', { profile: 'email' })) && todos;
+            todos = check('idempotência com lista de classes',
+                mod.sanitizeHtml(mod.sanitizeHtml('<p class="fixed aviso">x</p>', { classes: ['aviso'] }), { classes: ['aviso'] }) === '<p class="aviso">x</p>') && todos;
 
             todos = check('<img src="/relativo.png"> sobrevive (URL relativa é segura)',
                 mod.sanitizeHtml('<p><img src="/relativo.png"></p>') === '<p><img src="/relativo.png"></p>',
