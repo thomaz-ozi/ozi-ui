@@ -1,10 +1,9 @@
 name: CI
 
-# Só a v2 (branch de trabalho): o master recebe o MESMO commit por fast-forward a cada release,
-# então rodar nos dois só duplicava o run (e a exposição a instabilidade).
+# Só o master (branch único desde 2026-11-29; a v2 foi fundida nele).
 on:
   push:
-    branches: [v2]
+    branches: [master]
   pull_request:
 
 jobs:
