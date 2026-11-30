@@ -3,9 +3,24 @@
  *  ------------------------------------------
  *  ozi-conf
  *  ------------------------------------------
- *  Ver: 3.2.0
- *  2026-11-22
+ *  Ver: 3.2.1
+ *  2026-11-30
  *
+ *  v3.2.1 — [FIX] guarda de singleton (`if (window.OziConf) return`), como os demais arquivos do
+ *    core. No `wire:navigate` o Livewire reexecuta os scripts do <body>, e a ordem de execução
+ *    deles não é garantida: quando este arquivo rodava DEPOIS do core/ozi-assets-boot.js, trocava
+ *    o OziConf por uma instância nova e vazia. `OziConf.get().core.urlBase` voltava a null e
+ *    `OZI.conf` ficava apontando para a instância antiga (medido no -tw: 1 a 2 em cada 8
+ *    navegações). O boot continua chamando init() a cada tela, então a configuração da tela
+ *    anterior segue sem vazar. Achado 3 do OZI.inspect (N8).
+ *    [FIX] `_deepMerge` copia os objetos aninhados em vez de guardar a referência. O init() partia de
+ *    `_deepMerge({}, _defaults)`, e `core`/`pluginConf` da configuração ativa eram os próprios
+ *    objetos dos padrões: o apply() os reescrevia e o init() da tela seguinte (wire:navigate)
+ *    herdava a configuração da anterior (ex.: `pluginConf.auth.passMin`). Ficava escondido porque o
+ *    arquivo era recriado a cada navegação; com a guarda acima, passaria a aparecer.
+ *    [FIX] padrão `pluginConf.editor.uicolor` passa a ser `var(--ozi-color-primary, #3b82f6)`, o
+ *    mesmo fallback do ozi-editor 4.8.0: o editor 4.11.1 passa a ler esse padrão, e sem o
+ *    `#3b82f6` um host sem o tokens.css do tema perdia a cor da UI.
  *  v3.2.0 — [FEAT] chave `warnUnknown` (default null = automático): liga/desliga o aviso OZI-W001
  *    de atributo data-ozi-* desconhecido (core/ozi-attrs.js). null segue o APP_DEBUG no
  *    @oziScripts e o host (localhost, *.test...) no standalone; true/false vence a detecção.
@@ -38,6 +53,10 @@
 
 (function (window) {
     'use strict';
+
+    // GUARD singleton (3.2.1): no wire:navigate este arquivo pode rodar de novo DEPOIS do boot do
+    // @oziScripts; uma instância nova apagaria a configuração aplicada (urlBase, lang, classMap)
+    if (window.OziConf) return;
 
     /* ─────────────────────────────────────────────
      * [1] DEFAULTS GLOBAIS
@@ -72,7 +91,7 @@
                 autoObserve: false
             },
             editor: {
-                uicolor: 'var(--ozi-color-primary)'
+                uicolor: 'var(--ozi-color-primary, #3b82f6)'
             },
             audio: {
                 autoObserve: false
@@ -363,11 +382,16 @@
         Object.keys(source).forEach(function (key) {
             var srcVal = source[key];
             var tgtVal = target[key];
-            if (srcVal && typeof srcVal === 'object' && !Array.isArray(srcVal) &&
-                tgtVal && typeof tgtVal === 'object' && !Array.isArray(tgtVal)) {
+            var srcObj = srcVal && typeof srcVal === 'object' && !Array.isArray(srcVal);
+            if (srcObj && tgtVal && typeof tgtVal === 'object' && !Array.isArray(tgtVal)) {
                 _deepMerge(tgtVal, srcVal);
+            } else if (srcObj && Object.prototype.toString.call(srcVal) === '[object Object]') {
+                // [3.2.1] cópia, nunca a referência: o init() fazia _deepMerge({}, _defaults) e o
+                // `core`/`pluginConf` da configuração ativa ERAM os objetos dos padrões, então o
+                // apply() reescrevia os padrões e o init() da tela seguinte não zerava nada
+                target[key] = _deepMerge({}, srcVal);
             } else {
-                target[key] = srcVal;
+                target[key] = Array.isArray(srcVal) ? srcVal.slice() : srcVal;
             }
         });
         return target;

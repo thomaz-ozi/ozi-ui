@@ -2,7 +2,7 @@
  * ------------------------------------------
  * ozi-editor
  * ------------------------------------------
- * Ver: 4.11.0
+ * Ver: 4.11.1
  * 2026-11-30
  *
  * Editor WYSIWYG (contenteditable) com toolbar declarativa, modos html/md,
@@ -19,6 +19,13 @@
  *   ozi:editor-sanitized (4.10.0)
  *
  * Changelog:
+ *   - v4.11.1: [FIX] `pluginConf.editor.uicolor` (oziConf({ pluginConf: { editor: { uicolor } } })) passa a
+ *       valer. O padrão existia no ozi-conf desde a v1 e nunca era lido: o editor só olhava
+ *       `OZI.conf.components.editor.uicolor`, que continua valendo e vence (achado 2 do OZI.inspect).
+ *       Ordem: atributo → `components.editor.uicolor` → `pluginConf.editor.uicolor` → fallback. O padrão
+ *       do ozi-conf 3.2.1 é `var(--ozi-color-primary, #3b82f6)`, igual ao fallback da 4.8.0 (quem não
+ *       configura não vê diferença); o padrão antigo sem `#3b82f6` (ozi-conf ≤ 3.2.0 numa cópia
+ *       publicada velha) é tratado como "não configurado". O `inspect(el)` diz de onde veio a cor.
  *   - v4.11.0: `inspect(el)` e `inspectRoot(el)` (gancho do OZI.inspect, N8, 2.13.0): tipo, modo
  *       código, vazio, classes do dropdown, perda do sanitizador; origem real da cor da UI
  *       (`OZI.conf.components.editor.uicolor`; o `pluginConf.editor.uicolor` dos padrões NÃO é
@@ -596,6 +603,18 @@
         if (typeof CustomEvent === 'function') el.dispatchEvent(new CustomEvent(name, { bubbles: true, detail: detail }));
     }
 
+    /* [4.11.1] cor da UI: padrão (o mesmo do ozi-conf 3.2.1) e o pluginConf.editor.uicolor. O padrão
+       antigo do ozi-conf (sem o #3b82f6) conta como não configurado: com ele, um host sem o
+       tokens.css perdia a cor (ver v4.8.0). */
+    var UICOLOR_DEFAULT     = 'var(--ozi-color-primary, #3b82f6)';
+    var UICOLOR_OLD_DEFAULT = 'var(--ozi-color-primary)';
+    function _confUicolor() {
+        var c  = window.OZI && window.OZI.conf;
+        var v  = c && c.pluginConf && c.pluginConf.editor && c.pluginConf.editor.uicolor;
+        v = v == null ? '' : String(v).trim();
+        return (v && v !== UICOLOR_OLD_DEFAULT && v !== UICOLOR_DEFAULT) ? v : null;
+    }
+
     function _parseBool(el, attr, fallback) {
         var h = _h();
         if (h.parseBool) return h.parseBool(el, attr, fallback);
@@ -1020,7 +1039,8 @@
            no branco. Medido num probe headless antes de corrigir. */
         this.uicolor     = this.textarea.getAttribute('data-ozi-editor-uicolor')
             || (pluginConf && pluginConf.uicolor)
-            || 'var(--ozi-color-primary, #3b82f6)';
+            || _confUicolor()                       /* [4.11.1] pluginConf.editor.uicolor */
+            || UICOLOR_DEFAULT;
 
         this.isDisabled      = _parseBool(this.textarea, 'data-ozi-editor-disabled', false);
         /* [4.10.3] o genérico `data-ozi-required` (o da doc do validate) também vale, e o editor
@@ -4361,13 +4381,15 @@
                 classes:    i._sanitizeClasses(),
                 sanitizedLoss: i.lastSanitize ? (i.lastSanitize.removed || []).length : 0
             } };
-            // D9: sem atributo, a cor da UI vem de OZI.conf.components.editor.uicolor (é o que o
-            // construtor lê; o pluginConf.editor.uicolor dos padrões do ozi-conf NÃO é lido)
+            // D9: sem atributo, a cor da UI vem de OZI.conf.components.editor.uicolor (vence) ou do
+            // pluginConf.editor.uicolor (4.11.1); senão é o padrão
             var oc = window.OZI && window.OZI.conf;
             var cc = oc && oc.components && oc.components.editor;
             if (!el.hasAttribute('data-ozi-editor-uicolor')) {
+                var pcc = _confUicolor();
                 res.config = { 'uicolor': cc && cc.uicolor
                     ? { value: String(cc.uicolor), from: 'pluginConf', path: 'components.editor.uicolor' }
+                    : pcc ? { value: pcc, from: 'pluginConf', path: 'editor.uicolor' }
                     : { value: String(i.uicolor), from: 'default' } };
             }
             return res;

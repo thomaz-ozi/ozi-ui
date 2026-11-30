@@ -2,8 +2,16 @@
  * ------------------------------------------
  * ozi-inspect
  * ------------------------------------------
- * Ver: 1.0.0
+ * Ver: 1.0.1
  * 2026-11-30
+ *
+ * Changelog:
+ *   - v1.0.1 (pacote 2.13.1): `data-ozi-required=""` ganha mensagem própria (`requiredEmpty`, problema
+ *       A2): diz que ali vale NÃO obrigatório e que no ozi-select/ozi-autocomplete o mesmo vazio torna o
+ *       campo obrigatório (decisão do autor em 30/11: só avisar na 2.x; unificar fica para a v3). A dica
+ *       do atributo que saiu vem traduzida (`OziAttrs.hintText`, ozi-attrs 1.2.1). Base dos assets: o
+ *       `urlBase` deixou de sumir no wire:navigate (ozi-conf 3.2.1), mas a base do próprio <script src>
+ *       segue sendo a fonte (não depende da ordem dos scripts).
  *
  * Responsabilidade:
  *   - `await OZI.inspect(alvo?, opts?)` (N8 do roadmap "pronto para IA", 2.13.0): o que um
@@ -48,9 +56,10 @@
 
     var EVENTS_MAX = 10;
 
-    /* base dos assets pelo próprio <script src>: o OziConf.core.urlBase volta a null depois de um
-       wire:navigate (o boot do @oziScripts relê o data-ozi-base do currentScript), e o manifesto
-       sairia de uma URL relativa à página. Capturada no carregamento, vale para sempre. */
+    /* base dos assets pelo próprio <script src>, capturada no carregamento. Até o ozi-conf 3.2.1
+       (pacote 2.13.1) o OziConf.core.urlBase voltava a null em parte dos wire:navigate (o ozi-conf
+       reexecutado depois do boot criava uma instância vazia); com o pacote misturado ou um host que
+       carregue o core à mão, a base do próprio arquivo continua sendo a fonte segura. */
     var _selfBase = (function () {
         var me = document.currentScript;
         var src = me && me.src ? String(me.src) : '';
@@ -73,6 +82,7 @@
             gone:        'ele saiu na {since}',
             goneHint:    'ele saiu na {since}; use {hint}',
             emptyBool:   'presente mas sem "true": vale o padrão ({value}). Use ="true" (armadilha A2)',
+            requiredEmpty: 'vazio vale NÃO obrigatório aqui, mas no ozi-select e no ozi-autocomplete o mesmo vazio torna o campo obrigatório. Escreva ="true" ou ="false" (armadilha A2)',
             badValue:    'valor "{value}" fora de {values}',
             flagFalse:   '="{value}" desliga',
             depMissing:  "dependência '{dep}' não carregada",
@@ -98,6 +108,7 @@
             gone:        'it was removed in {since}',
             goneHint:    'it was removed in {since}; use {hint}',
             emptyBool:   'present without "true": the default applies ({value}). Use ="true" (pitfall A2)',
+            requiredEmpty: 'empty means NOT required here, but on ozi-select and ozi-autocomplete the same empty value makes the field required. Write ="true" or ="false" (pitfall A2)',
             badValue:    'value "{value}" not in {values}',
             flagFalse:   '="{value}" turns it off',
             depMissing:  "dependency '{dep}' not loaded",
@@ -123,6 +134,7 @@
             gone:        'se eliminó en la {since}',
             goneHint:    'se eliminó en la {since}; use {hint}',
             emptyBool:   'presente sin "true": vale el predeterminado ({value}). Use ="true" (trampa A2)',
+            requiredEmpty: 'vacío vale NO obligatorio aquí, pero en ozi-select y ozi-autocomplete el mismo vacío vuelve obligatorio el campo. Escriba ="true" o ="false" (trampa A2)',
             badValue:    'valor "{value}" fuera de {values}',
             flagFalse:   '="{value}" lo apaga',
             depMissing:  "dependencia '{dep}' no cargada",
@@ -416,7 +428,8 @@
                 if (a.type === 'bool' && entry.value === null) {
                     var def = _defaultOf(a);
                     entry.value = def ? def.value : false;
-                    entry.note  = _t('emptyBool', { value: String(entry.value) });
+                    entry.note  = (name === 'data-ozi-required' && !entry.value) ? _t('requiredEmpty')
+                                : _t('emptyBool', { value: String(entry.value) });
                     problems.push({ code: 'A2', attr: name, message: entry.note });
                 } else if (a.type === 'flag' && raw !== '' && entry.value === false) {
                     entry.note = _t('flagFalse', { value: raw });
@@ -442,7 +455,7 @@
             var raw = root.getAttribute(name);
             var en  = { attr: name, value: isBool ? _parse({ type: 'bool' }, raw) : raw, from: 'attribute' };
             if (isBool && en.value === null) {
-                en.value = false; en.note = _t('emptyBool', { value: 'false' });
+                en.value = false; en.note = _t('requiredEmpty');
                 problems.push({ code: 'A2', attr: name, message: en.note });
             }
             config.push(en);
@@ -472,7 +485,9 @@
             var g = a.gone ? a.gone(n) : null;
             if (g) {
                 p.gone = g.since; if (g.hint) p.hint = g.hint;
-                p.message = _t('unknown', { name: n }) + ': ' + (g.hint ? _t('goneHint', g) : _t('gone', g));
+                p.message = _t('unknown', { name: n }) + ': ' + (g.hint
+                    ? _t('goneHint', { since: g.since, hint: a.hintText ? a.hintText(g.hint) : g.hint })
+                    : _t('gone', g));
             } else {
                 var s = a.suggest(n);
                 if (s.length) p.suggest = s;

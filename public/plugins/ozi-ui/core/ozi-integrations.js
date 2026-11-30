@@ -1,7 +1,7 @@
 /**
  * ozi-integrations.js
- * Versão: 1.0.1
- * 2026-05-30
+ * Versão: 1.0.2
+ * 2026-11-30
  *
  * Responsabilidade:
  *   - Manter registry de plugins e adapters de framework
@@ -18,6 +18,13 @@
  * Consumido por: ozi-core.js (window.OziIntegrations)
  *
  * Changelog:
+ *   - v1.0.2: [FIX] guarda de singleton (`if (window.OziIntegrations) return`). No `wire:navigate`
+ *     o Livewire reexecuta os scripts do <body>, e este arquivo criava um registro NOVO e vazio:
+ *     depois da 1ª navegação o adapter `livewire` sumia de `OZI.integrations` (os adapters têm
+ *     guarda e não se registram de novo) e os plugins só voltavam se o arquivo deles rodasse
+ *     depois. `ozi:set-value`/`ozi:set-options` (que procuram o plugin no registro) e o
+ *     OZI.inspect falhavam na tela de destino. A ligação dos elementos sobrevivia só porque o
+ *     gancho `integration:rescan` antigo ainda apontava para o registro velho. Medido no -tw.
  *   - v1.0.1: [FIX-C] Removido Object.defineProperty(window, 'OziFrameworks') deste arquivo.
  *     O ozi.js ja define OziFrameworks com guard (if !getOwnPropertyDescriptor).
  *     A definicao aqui era sem guard — sobrescrevia silenciosamente a do ozi.js
@@ -27,6 +34,10 @@
 
 (function (window, document) {
     'use strict';
+
+    // GUARD singleton (1.0.2): no wire:navigate este arquivo roda de novo; um registro novo
+    // perderia os adapters e plugins já registrados (eles têm guarda e não se registram de novo)
+    if (window.OziIntegrations) return;
 
     // ─────────────────────────────────────────────
     // [1] REGISTRIES

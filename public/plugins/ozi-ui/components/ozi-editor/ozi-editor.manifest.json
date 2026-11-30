@@ -175,9 +175,9 @@
    "default": "var(--ozi-color-primary, #3b82f6)",
    "example": "#9AB8F3",
    "desc": {
-    "pt-BR": "Cor principal do editor (foco e botões ativos); aceita `var(--minha-cor)`",
-    "en": "Main editor color (focus and active buttons); accepts `var(--my-color)`",
-    "es": "Color principal del editor (foco y botones activos); acepta `var(--mi-color)`"
+    "pt-BR": "Cor principal do editor (foco e botões ativos); aceita `var(--minha-cor)`. Sem o atributo: `pluginConf.editor.uicolor` do `oziConf()` (2.13.1+)",
+    "en": "Main editor color (focus and active buttons); accepts `var(--my-color)`. Without the attribute: `pluginConf.editor.uicolor` from `oziConf()` (2.13.1+)",
+    "es": "Color principal del editor (foco y botones activos); acepta `var(--mi-color)`. Sin el atributo: `pluginConf.editor.uicolor` de `oziConf()` (2.13.1+)"
    }
   },
   {

@@ -7,7 +7,7 @@ return [
 
     // ── ozi:check ──
     'check.description'    => 'Verifica se o ecossistema ozi-ui está instalado corretamente (deriva do _pluginMap)',
-    'check.opt.lint'       => 'Confere os atributos data-ozi-* das views (OZI-W001) e se os plugins usados são carregados (OZI-W003); termina com erro se achar algo',
+    'check.opt.lint'       => 'Confere os atributos data-ozi-* das views (OZI-W001, OZI-W004) e se os plugins usados são carregados (OZI-W003); termina com erro se achar algo',
     'check.title'          => '— Verificação do ecossistema (v2)',
     'check.mode.published' => 'Modo: publicado — assets em public/{base}/.',
     'check.mode.route'     => 'Modo: rota-fallback — assets servidos do pacote pela rota ozi-ui.asset (vendor:publish é opcional).',
@@ -41,6 +41,7 @@ return [
     'check.w001'           => 'OZI-W001 <fg=white>{where}</> atributo desconhecido <fg=white>\'{name}\'</>',
     'check.w003'           => 'OZI-W003 <fg=white>{where}</> plugin <fg=white>\'{key}\'</> usado e nenhum @oziScripts das views o carrega — acrescente {tip}',
     'check.w003_group'     => "o grupo 'livewire'",
+    'check.w004'           => 'OZI-W004 <fg=white>{where}</> <fg=white>data-ozi-required</> vazio é ambíguo: no ozi-select e no ozi-autocomplete torna o campo obrigatório; no ozi-editor e num campo comum, não. Escreva ="true" ou ="false"',
     'check.lint_no_script' => '--lint: nenhum @oziScripts nas views (ozi.js ou carga manual): plugins carregados não conferidos.',
     'check.lint_ok'        => '--lint: atributos data-ozi-* e plugins carregados nas views',
     'check.hint.suggest'   => ' — você quis dizer {list}?',

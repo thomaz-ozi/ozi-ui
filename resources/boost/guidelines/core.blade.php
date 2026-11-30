@@ -53,8 +53,9 @@ child's `wire:ignore` inside a `wire:key` that includes the parent value and cle
 
 - `php artisan ozi:check --lint` checks every `data-ozi-*` attribute in the Blade views against the
   manifests (`OZI-W001`, with the correct name for a typo) and that each plugin used is loaded by an
-  `@oziScripts` (`OZI-W003`). It exits with code 1 on any finding: run it after editing views and
-  fix what it reports.
+  `@oziScripts` (`OZI-W003`), and flags an empty `data-ozi-required` (`OZI-W004`: write `="true"` or
+  `="false"`, the empty value means opposite things on different plugins). It exits with code 1 on any
+  finding: run it after editing views and fix what it reports.
 - In the browser (development), the same mistakes log `OZI-W001`/`OZI-W002` in the console with the
   suggested name: use the suggestion.
 - In the browser, `await OZI.inspect()` lists every component on the page (plugin, key, mounted,

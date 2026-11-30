@@ -2,7 +2,7 @@
  * ------------------------------------------
  * ozi-attrs
  * ------------------------------------------
- * Ver: 1.2.0
+ * Ver: 1.2.1
  * 2026-11-30
  *
  * Responsabilidade:
@@ -36,9 +36,17 @@
  * e a bateria inteira, que roda com o aviso ligado por estar em 127.0.0.1, pegam isso).
  *
  * Expõe: window.OziAttrs e OZI.attrs — { scan(root?), isKnown(name), suggest(name), enabled(),
- *        known() }.
+ *        known(), meta(), gone(name), hintText(hint) }.
  *
  * Changelog:
+ *   - v1.2.1: [I18N] a dica do atributo que saiu ("use receitas Alpine", no `data-ozi-copy`/`-paste`)
+ *       saía em português nas 3 línguas: era o texto cru do GONE_PREFIXES. Agora `hintText()` a
+ *       traduz (`attrs.hintAlpineRecipes`), como o `ozi:check` já fazia no terminal; o valor no
+ *       registro (`hint: 'receitas Alpine'`) continua sendo a chave lida pelo build-manifest e pelo
+ *       PHP. O OZI.inspect usa a mesma função.
+ *       [I18N] o aviso do 1º scan (boot) saía inteiro em pt-BR em qualquer idioma: no ozi.js a
+ *       varredura do boot roda antes do `OZI.lang.init()`, e sem `OZI.lang` o fallback era pt-BR fixo.
+ *       Agora o fallback é o dicionário próprio no idioma do `oziConf({ lang })` (pt/pt-BR, en, es).
  *   - v1.2.0: `meta()` (namespaces, registro por plugin, compartilhados) e `gone(name)` (atributo
  *       que saiu, com versão e dica) na API, para o `OZI.inspect` (core/ozi-inspect.js, 2.13.0, N8)
  *       usar o mesmo registro e a mesma regra do aviso, sem duplicar. Aviso inalterado.
@@ -216,6 +224,7 @@
             or:         ' ou ',
             gone:       'Ele saiu na {since}.',
             goneHint:   'Ele saiu na {since}; use {hint}.',
+            hintAlpineRecipes: 'receitas Alpine',
             more:       'Lista de atributos: {url}'
         } },
         'en': { attrs: {
@@ -224,6 +233,7 @@
             or:         ' or ',
             gone:       'It was removed in {since}.',
             goneHint:   'It was removed in {since}; use {hint}.',
+            hintAlpineRecipes: 'Alpine recipes',
             more:       'Attribute list: {url}'
         } },
         'es': { attrs: {
@@ -232,6 +242,7 @@
             or:         ' o ',
             gone:       'Se eliminó en la {since}.',
             goneHint:   'Se eliminó en la {since}; use {hint}.',
+            hintAlpineRecipes: 'recetas de Alpine',
             more:       'Lista de atributos: {url}'
         } }
     };
@@ -248,6 +259,13 @@
         return String(str).replace(/\{(\w+)\}/g, function (m, k) { return p && p[k] !== undefined ? p[k] : m; });
     }
 
+    // [1.2.1] dica do GONE_PREFIXES → chave de mensagem (o valor do registro é lido pelo PHP como chave)
+    var HINT_KEYS = { 'receitas Alpine': 'hintAlpineRecipes' };
+    function _hintText(hint) {
+        var k = HINT_KEYS[hint];
+        return k ? _t(k) : String(hint || '');
+    }
+
     function _t(key, params) {
         _registerDict();
         var lang = window.OZI && window.OZI.lang;
@@ -256,7 +274,19 @@
             var v = lang.t(full, params);
             if (v && v !== full) return v;
         }
-        return _interp(DICT['pt-BR'].attrs[key], params);
+        // [1.2.1] OZI.lang ainda não pronto (a varredura do boot roda antes do lang.init no ozi.js):
+        // o dicionário próprio no idioma da configuração, não pt-BR fixo
+        var d = DICT[_confLocale()] || DICT['pt-BR'];
+        return _interp(d.attrs[key] !== undefined ? d.attrs[key] : DICT['pt-BR'].attrs[key], params);
+    }
+
+    function _confLocale() {
+        var c = (window.OziConf && typeof window.OziConf.get === 'function' && window.OziConf.get()) ||
+                (window.OZI && window.OZI.conf) || {};
+        var l = String(c.lang || '');
+        if (DICT[l]) return l;
+        var p = l.split(/[-_]/)[0].toLowerCase();
+        return p === 'pt' ? 'pt-BR' : (DICT[p] ? p : 'pt-BR');
     }
 
 
@@ -377,7 +407,7 @@
         var msg  = tag + ' ' + _t('unknown', { name: name });
         var gone = _gone(name);
         if (gone) {
-            msg += ' ' + (gone.hint ? _t('goneHint', { since: gone.since, hint: gone.hint })
+            msg += ' ' + (gone.hint ? _t('goneHint', { since: gone.since, hint: _hintText(gone.hint) })
                                     : _t('gone', { since: gone.since }));
         } else {
             var s = suggest(name);
@@ -436,7 +466,9 @@
         gone:    function (name) {
             var g = _gone(String(name || '').toLowerCase());
             return g ? { since: g.since, hint: g.hint || null } : null;
-        }
+        },
+        /** [1.2.1] a dica de um atributo que saiu, no idioma ativo (a do registro é a chave) */
+        hintText: function (hint) { return _hintText(hint); }
     };
 
     window.OziAttrs = api;

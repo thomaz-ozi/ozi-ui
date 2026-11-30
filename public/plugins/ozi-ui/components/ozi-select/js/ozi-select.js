@@ -2,10 +2,15 @@
  * ------------------------------------------
  * ozi-select
  * ------------------------------------------
- * Ver: 6.7.0
+ * Ver: 6.7.1
  * 2026-11-30
  *
  * Changelog:
+ *   - v6.7.1: [FIX] `pluginConf.select.imageDimension` (oziConf({ pluginConf: { select: { imageDimension } } }))
+ *       passa a valer quando o select não tem `data-ozi-select-image-dimension`. O padrão existia no
+ *       ozi-conf desde a v1 e nunca era lido (achado 2 do OZI.inspect). O padrão do ozi-conf é `24px`, o
+ *       mesmo de antes: quem não configura não vê diferença. O `inspect(el)` diz a origem do valor
+ *       (`attribute`, `pluginConf` ou `default`).
  *   - v6.7.0: `inspect(el)` na API (gancho do OZI.inspect, N8, pacote 2.13.0): modo, valor,
  *       rótulos, aberto, nº de opções, desabilitado, obrigatório; `stale-instance` (instância da
  *       chave presa a elemento fora do DOM) e `duplicate-key`. Só leitura.
@@ -220,6 +225,13 @@
         return (conf && conf.classMap && conf.classMap[key]) || fallback || '';
     }
 
+    // [6.7.1] padrões do select no ozi-conf (oziConf({ pluginConf: { select: {...} } }))
+    function _pluginConf(key) {
+        var conf = window.OZI && window.OZI.conf;
+        var pc   = conf && conf.pluginConf && conf.pluginConf.select;
+        return pc && pc[key] != null && pc[key] !== '' ? pc[key] : null;
+    }
+
     /* ─── helpers de DOM nativo ─────────────────────────────────────── */
 
     // equivalente a $('<tag>', { attrs }) — so atributos HTML, sem 'css'/'text'/'html'
@@ -279,7 +291,8 @@
         this.valuePlaceholder  = String(this.root.dataset.oziSelectValuePlaceholder || _t('select.valuePlaceholder', 'Selecione...'));
         this.searchPlaceholder = String(this.root.dataset.oziSelectSearchPlaceholder || _t('select.searchPlaceholder', 'Pesquisar...'));
         this.listHeight        = String(this.root.dataset.oziSelectList || '').trim();
-        this.imageDimension    = String(this.root.dataset.oziSelectImageDimension || '').trim();
+        // [6.7.1] sem atributo, vale o pluginConf.select.imageDimension do ozi-conf (antes ignorado)
+        this.imageDimension    = String(this.root.dataset.oziSelectImageDimension || _pluginConf('imageDimension') || '').trim();
         this.valueIcon         = String(this.root.dataset.oziSelectValueIcon || '').trim();
         this.searchIcon        = String(this.root.dataset.oziSelectSearchIcon || '').trim();
 
@@ -1749,8 +1762,17 @@
             }
             if (!i || i.root !== el) return { mounted: !!(el && el.__oziSelectInitialized) && !probs.length, problems: probs };
             var items = i.getSelectedItems();
+            // [6.7.1] origem da dimensão das imagens quando não há atributo (D9: o gancho confirma o pluginConf)
+            var config = null;
+            if (!el.hasAttribute('data-ozi-select-image-dimension')) {
+                var pcDim = _pluginConf('imageDimension');
+                config = { 'image-dimension': pcDim && String(pcDim).trim() !== '24px'
+                    ? { value: String(pcDim), from: 'pluginConf', path: 'select.imageDimension' }
+                    : { value: '24px', from: 'default' } };
+            }
             return {
                 mounted: true,
+                config:  config || undefined,
                 state: {
                     mode:     i.mode,
                     value:    i.getValue(),

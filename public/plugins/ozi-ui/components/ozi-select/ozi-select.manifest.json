@@ -45,7 +45,7 @@
   { "name": "data-ozi-select-list", "group": "visual", "type": "string", "example": "150px",
     "desc": { "pt-BR": "Altura máxima da lista de opções", "en": "Maximum height of the options list", "es": "Altura máxima de la lista de opciones" } },
   { "name": "data-ozi-select-image-dimension", "group": "visual", "type": "string", "default": "24px", "example": "32px,32px",
-    "desc": { "pt-BR": "Dimensões das imagens no formato `largura,altura`", "en": "Image dimensions in `width,height` format", "es": "Dimensiones de las imágenes en formato `ancho,alto`" } },
+    "desc": { "pt-BR": "Dimensões das imagens no formato `largura,altura`. Sem o atributo: `pluginConf.select.imageDimension` do `oziConf()` (2.13.1+)", "en": "Image dimensions in `width,height` format. Without the attribute: `pluginConf.select.imageDimension` from `oziConf()` (2.13.1+)", "es": "Dimensiones de las imágenes en formato `ancho,alto`. Sin el atributo: `pluginConf.select.imageDimension` de `oziConf()` (2.13.1+)" } },
 
   { "name": "data-ozi-select-submit-name", "group": "submit", "type": "string", "default": "data-ozi-select",
     "desc": { "pt-BR": "Nome base dos inputs hidden gerados — padrão: a chave do `data-ozi-select`", "en": "Base name of generated hidden inputs — default: the `data-ozi-select` key", "es": "Nombre base de los inputs hidden generados — por defecto: la clave de `data-ozi-select`" } },

@@ -30,6 +30,9 @@ use OziUI\Core\OziAssets;
  *   7. Com --lint (2.12.0, N7 do roadmap "pronto para IA"): os data-ozi-* / data-zld-* das views
  *      contra o registro dos manifestos (OZI-W001, o mesmo do aviso do navegador, lido de
  *      core/ozi-attrs.json) e os plugins usados que nenhum @oziScripts carrega (OZI-W003).
+ *      2.13.1: `data-ozi-required` vazio ou sem valor (OZI-W004): o ozi-select/ozi-autocomplete o
+ *      tratam como obrigatório, o ozi-editor e o ozi-validate (campo comum) não. Decisão do autor
+ *      (30/11): na 2.x só avisa, nenhum plugin muda; unificar fica para a v3.
  *      Achado em 6 ou 7 termina com erro (código 1): serve de verificação no CI e para o agente.
  */
 class OziCheckCommand extends Command
@@ -313,6 +316,15 @@ class OziCheckCommand extends Command
 
                     $key = $this->lintPluginKey($name, $reg['namespaces'] ?? []);
                     if ($key !== null && !isset($used[$key])) $used[$key] = $where;
+                }
+
+                // OZI-W004 (2.13.1): data-ozi-required vazio ou sem valor vale coisas opostas conforme
+                // o plugin. Valor não vazio ("true", "{{ ... }}", sem aspas) fica de fora.
+                if (preg_match_all('/(?<=\s)data-ozi-required(?![\w-])(?!\s*=\s*(?:[^\s"\']|"[^"]|\'[^\']))/i', $line, $rq)) {
+                    foreach ($rq[0] as $_) {
+                        $found++;
+                        $this->line('  <fg=yellow>⚠</> ' . $this->t('check.w004', ['where' => $rel . ':' . ($i + 1)]));
+                    }
                 }
             }
         }

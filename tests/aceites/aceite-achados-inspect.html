@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OZI-UI v2 — Aceite dos achados do OZI.inspect (2.13.1)</title>
+<style>
+    body { font-family: system-ui, sans-serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; }
+    h1 { font-size: 1.2rem; } .pass { color: #15803d; } .fail { color: #b91c1c; }
+    li { margin: .3rem 0; } code { background: #f3f4f6; padding: 0 .3em; border-radius: 3px; }
+    #veredito { font-weight: bold; font-size: 1.1rem; margin-top: 1rem; }
+    .palco { border: 1px dashed #ccc; padding: .5rem; margin: .5rem 0; }
+</style>
+<script>
+    // o aviso OZI-W001 sai no boot: o espião precisa existir antes do ozi.js
+    window.__avisos = [];
+    (function () {
+        var orig = console.warn;
+        console.warn = function () {
+            try { window.__avisos.push(Array.prototype.join.call(arguments, ' ')); } catch (e) {}
+            return orig.apply(console, arguments);
+        };
+    })();
+</script>
+</head>
+<body>
+<h1>OZI-UI v2 — Aceite dos achados do <code>OZI.inspect</code> <small>(pacote 2.13.1)</small></h1>
+<p>Página em <strong>inglês</strong> de propósito (a dica do W001 saía em português nas 3 línguas). Itens:</p>
+<ol>
+    <li><code>ozi-conf</code> 3.2.1 / <code>ozi-integrations</code> 1.0.2: rodar o arquivo de novo (como o
+        <code>wire:navigate</code> faz) não troca a instância nem apaga a configuração/registro.</li>
+    <li><code>ozi-attrs</code> 1.2.1: dica do atributo que saiu no idioma da página (aviso e inspect).</li>
+    <li><code>ozi-select</code> 6.7.1 / <code>ozi-editor</code> 4.11.1: <code>pluginConf.select.imageDimension</code> e
+        <code>pluginConf.editor.uicolor</code> passam a valer, com a origem no inspect.</li>
+    <li><code>ozi-inspect</code> 1.0.1: <code>data-ozi-required=""</code> explica a divergência entre plugins.</li>
+</ol>
+
+<div class="palco">
+    <div id="sel" data-ozi-select="img" data-ozi-copy="x"></div>
+    <script type="application/json" data-ozi-select-options="img">[{"value":"a","label":"A","image":"data:image/gif;base64,R0lGODlhAQABAAAAACw="},{"value":"b","label":"B"}]</script>
+
+    <div id="sel2" data-ozi-select="img2" data-ozi-select-image-dimension="16px"></div>
+    <script type="application/json" data-ozi-select-options="img2">[{"value":"a","label":"A"}]</script>
+
+    <textarea id="ed" data-ozi-editor-html="ed1"></textarea>
+
+    <form id="fval"><input id="apelido" name="apelido" data-ozi-required="" value=""></form>
+
+    <div id="dinamico"></div>
+</div>
+
+<ul id="resultados"></ul>
+<div id="veredito">⏳ rodando…</div>
+
+<script src="../plugins/ozi-ui/ozi.js"></script>
+<script>
+    oziConf({
+        plugins: ['select', 'editor', 'validate'], lang: 'en', warnUnknown: true,
+        pluginConf: { select: { imageDimension: '40px,30px' }, editor: { uicolor: 'rgb(255, 0, 0)' } }
+    });
+
+    var erros = [];
+    window.addEventListener('error', function (ev) {
+        if (ev.message === 'Script error.' && !ev.filename && !ev.lineno) return;
+        erros.push((ev.message || 'error') + ' @ ' + ev.filename + ':' + ev.lineno);
+    });
+    function check(nome, ok, extra) {
+        var li = document.createElement('li');
+        li.className = ok ? 'pass' : 'fail';
+        li.textContent = (ok ? '✓ ' : '✗ ') + nome + (extra !== undefined && !ok ? ' — ' + (typeof extra === 'string' ? extra : JSON.stringify(extra)) : '');
+        document.getElementById('resultados').appendChild(li);
+        return ok;
+    }
+    function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+    function cfg(r, attr) { return (r.config || []).filter(function (c) { return c.attr === attr; })[0] || null; }
+    function codes(r) { return (r.problems || []).map(function (p) { return p.code; }); }
+    function reexecutar(arquivo) {
+        // o que o Livewire faz no wire:navigate: o mesmo <script src> roda de novo
+        return new Promise(function (ok, falha) {
+            var s = document.createElement('script');
+            s.src = '../plugins/ozi-ui/core/' + arquivo + '?r=' + Date.now();
+            s.onload = ok; s.onerror = function () { falha(new Error('não carregou ' + arquivo)); };
+            document.body.appendChild(s);
+        });
+    }
+
+    var vered = document.getElementById('veredito');
+    var watchdog = setTimeout(function () { vered.textContent = '✗ FALHOU — testes não terminaram em 25s'; vered.className = 'fail'; }, 25000);
+
+    OZI.ready(function () {
+        (async function () {
+            var todos = true;
+            await wait(400);
+
+            // 1. arquivos do core rodando de novo (wire:navigate)
+            var confAntes = window.OziConf, baseAntes = OziConf.get().core.urlBase;
+            todos = check('1a urlBase resolvido no boot', !!baseAntes, baseAntes) && todos;
+            await reexecutar('ozi-conf.js');
+            todos = check('1b ozi-conf.js de novo: mesma instância do OziConf', window.OziConf === confAntes) && todos;
+            todos = check('1c urlBase continua igual (antes voltava a null)', OziConf.get().core.urlBase === baseAntes, OziConf.get().core.urlBase) && todos;
+            todos = check('1d OZI.conf continua sendo a configuração do OziConf', OZI.conf === OziConf.get()) && todos;
+            todos = check('1e configuração aplicada continua (lang en, pluginConf do select)',
+                OziConf.get().lang === 'en' && OziConf.get().pluginConf.select.imageDimension === '40px,30px', OziConf.get().lang) && todos;
+
+            var intAntes = window.OziIntegrations;
+            intAntes.registerAdapter({ name: 'aceite-adapter', scan: function () {} });
+            intAntes.registerPlugin({ name: 'aceite-plugin', selector: '[data-nada]' });
+            await reexecutar('ozi-integrations.js');
+            todos = check('1f ozi-integrations.js de novo: mesma instância', window.OziIntegrations === intAntes) && todos;
+            todos = check('1g registro preservado (adapter e plugin continuam)',
+                OziIntegrations.getAdapters().indexOf('aceite-adapter') > -1 && !!OziIntegrations.getPlugin('aceite-plugin'),
+                { adapters: OziIntegrations.getAdapters(), plugins: OziIntegrations.getPlugins() }) && todos;
+
+            // 2. dica do atributo que saiu, no idioma da página
+            var w = window.__avisos.filter(function (m) { return m.indexOf('data-ozi-copy') > -1; })[0] || '';
+            todos = check('2a aviso OZI-W001 do data-ozi-copy saiu', w.indexOf('OZI-W001') > -1, window.__avisos) && todos;
+            todos = check('2b dica em inglês ("Alpine recipes"), sem o português', w.indexOf('Alpine recipes') > -1 && w.indexOf('receitas') === -1, w) && todos;
+            todos = check('2c OziAttrs.hintText traduz e devolve o texto cru do que não conhece',
+                OziAttrs.hintText('receitas Alpine') === 'Alpine recipes' && OziAttrs.hintText('outra coisa') === 'outra coisa') && todos;
+            var r = await OZI.inspect('#sel');
+            var pw = (r.problems || []).filter(function (p) { return p.attr === 'data-ozi-copy'; })[0] || {};
+            todos = check('2d inspect: problema do data-ozi-copy com a dica em inglês', /Alpine recipes/.test(pw.message || '') && !/receitas/.test(pw.message || ''), pw) && todos;
+
+            // 3a. select: pluginConf.select.imageDimension
+            var root = document.getElementById('sel');
+            var img = root.querySelector('img.ozi-select-option-image');
+            var ph  = root.querySelector('.ozi-select-option-image.is-no-image');
+            todos = check('3a select sem atributo: imagem com 40px × 30px do pluginConf',
+                !!img && img.style.width === '40px' && img.style.height === '30px', img && [img.style.width, img.style.height]) && todos;
+            todos = check('3b select: caixa sem imagem com as mesmas medidas', !!ph && ph.style.width === '40px' && ph.style.height === '30px') && todos;
+            var dim = cfg(r, 'data-ozi-select-image-dimension');
+            todos = check('3c inspect: origem pluginConf, path select.imageDimension',
+                !!dim && dim.from === 'pluginConf' && dim.path === 'select.imageDimension' && dim.value === '40px,30px', dim) && todos;
+            var ph2 = document.querySelector('#sel2 .ozi-select-option-image');
+            todos = check('3d atributo vence o pluginConf (16px)', !!ph2 && ph2.style.width === '16px' && ph2.style.height === '16px', ph2 && ph2.style.width) && todos;
+            var r2 = await OZI.inspect('#sel2');
+            var dim2 = cfg(r2, 'data-ozi-select-image-dimension');
+            todos = check('3e inspect com atributo: origem attribute', !!dim2 && dim2.from === 'attribute', dim2) && todos;
+
+            // 3f. editor: pluginConf.editor.uicolor
+            var wrap = document.querySelector('#ed').closest ? document.querySelector('.ozi-editor-wrap') : null;
+            var cor = wrap ? wrap.style.getPropertyValue('--ozi-editor-uicolor').trim() : '';
+            todos = check('3f editor sem atributo: cor da UI do pluginConf', cor === 'rgb(255, 0, 0)', cor) && todos;
+            var re = await OZI.inspect('#ed');
+            var uc = cfg(re, 'data-ozi-editor-uicolor');
+            todos = check('3g inspect: origem pluginConf, path editor.uicolor', !!uc && uc.from === 'pluginConf' && uc.path === 'editor.uicolor', uc) && todos;
+
+            // padrão antigo do ozi-conf (sem o #3b82f6, cópia publicada velha) conta como não configurado
+            oziConf({ pluginConf: { editor: { uicolor: 'var(--ozi-color-primary)' } } });
+            document.getElementById('dinamico').innerHTML = '<textarea id="ed2" data-ozi-editor-html="ed2"></textarea>';
+            OZI.components.editor.init(document.getElementById('dinamico'));
+            await wait(100);
+            var wrap2 = document.querySelector('#dinamico .ozi-editor-wrap');
+            var cor2 = wrap2 ? wrap2.style.getPropertyValue('--ozi-editor-uicolor').trim() : '';
+            todos = check('3h padrão antigo vira o fallback com #3b82f6', cor2 === 'var(--ozi-color-primary, #3b82f6)', cor2) && todos;
+            var re2 = await OZI.inspect('#ed2');
+            var uc2 = cfg(re2, 'data-ozi-editor-uicolor');
+            todos = check('3i inspect do padrão antigo: origem default', !!uc2 && uc2.from === 'default', uc2) && todos;
+
+            // 4. data-ozi-required="" explica a divergência
+            var rq = await OZI.inspect('#apelido');
+            var ca = cfg(rq, 'data-ozi-required');
+            todos = check('4a campo comum: vazio = false, problema A2', !!ca && ca.value === false && codes(rq).indexOf('A2') > -1, rq) && todos;
+            todos = check('4b a nota cita o select e o autocomplete e pede ="true" ou ="false"',
+                !!ca && /ozi-select/.test(ca.note) && /ozi-autocomplete/.test(ca.note) && /="false"/.test(ca.note), ca && ca.note) && todos;
+
+            // por último: init() zera a configuração aplicada pela página
+            todos = check('3j padrão do ozi-conf é o mesmo fallback do editor',
+                (function () { OziConf.init(); var v = OziConf.get().pluginConf.editor.uicolor; return v === 'var(--ozi-color-primary, #3b82f6)'; })()) && todos;
+
+            await wait(100);
+            todos = check('zero erros JS', erros.length === 0, erros.join(' | ')) && todos;
+            clearTimeout(watchdog);
+            vered.textContent = todos ? '✓ ACEITE achados do inspect: PASSOU' : '✗ ACEITE achados do inspect: FALHOU';
+            vered.className = todos ? 'pass' : 'fail';
+        })().catch(function (err) {
+            clearTimeout(watchdog);
+            check('exceção não tratada no teste', false, String(err) + (err && err.stack ? ' | ' + err.stack : ''));
+            vered.textContent = '✗ ACEITE achados do inspect: FALHOU (exceção)';
+            vered.className = 'fail';
+        });
+    });
+</script>
+</body>
+</html>

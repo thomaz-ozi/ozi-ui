@@ -6,6 +6,34 @@ listed where they changed.
 
 ## [Unreleased]
 
+### Fixed
+- **Configuration lost after `wire:navigate`.** Livewire re-runs the `<body>` scripts on navigation and their order
+  is not guaranteed. `core/ozi-conf.js` had no singleton guard: when it ran after the `@oziScripts` boot it replaced
+  `OziConf` with an empty instance, so `OziConf.get().core.urlBase` went back to `null` (1–2 out of 8 navigations
+  in a real app). `core/ozi-integrations.js` had the same problem on every navigation: the plugin/adapter registry
+  was emptied, so `ozi:set-value` / `ozi:set-options` (which look the plugin up there) and `OZI.inspect` failed on
+  the destination page. Both files now keep the first instance (`ozi-conf` 3.2.1, `ozi-integrations` 1.0.2).
+- **`OziConf.init()` did not reset nested settings.** The active configuration shared the `core` / `pluginConf`
+  objects with the defaults, so `apply()` rewrote the defaults and the next screen inherited the previous screen's
+  `pluginConf` (e.g. `auth.passMin`). Nested plain objects are now copied (`ozi-conf` 3.2.1).
+- **`pluginConf.select.imageDimension` and `pluginConf.editor.uicolor` now work.** Both defaults existed in
+  `ozi-conf` and nothing read them. The select uses `pluginConf.select.imageDimension` when the element has no
+  `data-ozi-select-image-dimension` (`ozi-select` 6.7.1); the editor uses `pluginConf.editor.uicolor` after
+  `OZI.conf.components.editor.uicolor` (`ozi-editor` 4.11.1). Defaults are unchanged (`24px`;
+  `var(--ozi-color-primary, #3b82f6)`), so nothing changes for apps that never set them. `OZI.inspect` reports
+  the origin (`pluginConf` with its `path`).
+- **`OZI-W001` in the page language.** The hint for a removed attribute (`data-ozi-copy` / `-paste`: "use Alpine
+  recipes") was always in Portuguese, and with `ozi.js` the warnings of the first scan came out entirely in
+  Portuguese, because that scan runs before the language is initialized. Both now follow `oziConf({ lang })`
+  (`ozi-attrs` 1.2.1, new `OziAttrs.hintText()`).
+
+### Added
+- **`OZI-W004` in `php artisan ozi:check --lint`:** an empty or valueless `data-ozi-required` is ambiguous. On
+  `ozi-select` and `ozi-autocomplete` its presence makes the field required; on `ozi-editor` and on a plain field
+  (`ozi-validate`) it does not. Write `="true"` or `="false"`. Counts as a finding (exit code 1), like the other
+  `--lint` warnings. `OZI.inspect` explains the same case on the element (`ozi-inspect` 1.0.1). No plugin changes
+  how it reads the attribute in 2.x.
+
 ## [2.13.0] — 2026-11-30
 
 ### Added

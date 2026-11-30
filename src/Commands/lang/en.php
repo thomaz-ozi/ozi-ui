@@ -7,7 +7,7 @@ return [
 
     // ── ozi:check ──
     'check.description'    => 'Checks that the ozi-ui ecosystem is installed correctly (drift from the _pluginMap)',
-    'check.opt.lint'       => 'Checks the data-ozi-* attributes in the views (OZI-W001) and that the plugins used are loaded (OZI-W003); exits with an error on any finding',
+    'check.opt.lint'       => 'Checks the data-ozi-* attributes in the views (OZI-W001, OZI-W004) and that the plugins used are loaded (OZI-W003); exits with an error on any finding',
     'check.title'          => '— Ecosystem check (v2)',
     'check.mode.published' => 'Mode: published — assets in public/{base}/.',
     'check.mode.route'     => 'Mode: route fallback — assets served from the package by the ozi-ui.asset route (vendor:publish is optional).',
@@ -41,6 +41,7 @@ return [
     'check.w001'           => 'OZI-W001 <fg=white>{where}</> unknown attribute <fg=white>\'{name}\'</>',
     'check.w003'           => 'OZI-W003 <fg=white>{where}</> plugin <fg=white>\'{key}\'</> is used and no @oziScripts in the views loads it — add {tip}',
     'check.w003_group'     => "the 'livewire' group",
+    'check.w004'           => 'OZI-W004 <fg=white>{where}</> empty <fg=white>data-ozi-required</> is ambiguous: ozi-select and ozi-autocomplete make the field required; ozi-editor and a plain field do not. Write ="true" or ="false"',
     'check.lint_no_script' => '--lint: no @oziScripts in the views (ozi.js or manual loading): loaded plugins not checked.',
     'check.lint_ok'        => '--lint: data-ozi-* attributes and loaded plugins in the views',
     'check.hint.suggest'   => ' — did you mean {list}?',
