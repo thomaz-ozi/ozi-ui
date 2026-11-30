@@ -6,6 +6,8 @@ listed where they changed.
 
 ## [Unreleased]
 
+## [2.13.0] — 2026-11-30
+
 ### Added
 - **`OZI.inspect()`** (browser). `await OZI.inspect(el)` tells what a component really understood: every attribute
   with its effective value and where it came from (`attribute`, `i18n`, `default`, or `pluginConf` when the plugin
@@ -753,7 +755,8 @@ Version 2: every plugin rewritten in plain JavaScript, no jQuery, zero runtime d
 A v1 compatibility ramp (jQuery shims, `zld*` aliases) is included and opt-in. `ozi-copy` and
 `ozi-paste` were discontinued. See the [migration guide](https://oziui.com/en/docs/migration).
 
-[Unreleased]: https://github.com/thomaz-ozi/ozi-ui/compare/v2.12.1...HEAD
+[Unreleased]: https://github.com/thomaz-ozi/ozi-ui/compare/v2.13.0...HEAD
+[2.13.0]: https://github.com/thomaz-ozi/ozi-ui/compare/v2.12.1...v2.13.0
 [2.12.1]: https://github.com/thomaz-ozi/ozi-ui/compare/v2.12.0...v2.12.1
 [2.12.0]: https://github.com/thomaz-ozi/ozi-ui/compare/v2.11.9...v2.12.0
 [2.11.9]: https://github.com/thomaz-ozi/ozi-ui/compare/v2.11.8...v2.11.9
