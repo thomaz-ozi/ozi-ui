@@ -6,6 +6,11 @@ listed where they changed.
 
 ## [Unreleased]
 
+### Added
+- **Laravel Boost guidelines** (`resources/boost/guidelines/core.blade.php`). With [Laravel Boost](https://laravel.com/docs/boost)
+  installed, `php artisan boost:install` (or `boost:update`) offers them for `ozi-ui/core`: which component to use, where the
+  attribute manifests are, the Livewire binding, and `ozi:check --lint` to verify the views. Checked with Boost 2.10.4.
+
 ### Changed
 - `ozi:check` and `ozi:upgrade` speak the app's language: `en`, `pt-BR` or `es`, from the Laravel locale with the
   same rule as the JavaScript dictionaries (anything else falls back to English). Until now they always printed

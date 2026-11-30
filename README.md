@@ -243,6 +243,8 @@ Full documentation: **[oziui.com/en/docs](https://oziui.com/en/docs/introduction
 - [Adopting in a large project](https://oziui.com/en/docs/adoption): maintainer, versioning, tests,
   what happens if the project stops
 - [llms.txt](https://oziui.com/llms.txt): a short summary of the package for AI coding agents
+- Laravel Boost: the package ships Boost guidelines (`resources/boost/guidelines/core.blade.php`); run
+  `php artisan boost:install` (or `boost:update`) and pick `ozi-ui/core`
 
 ## Background
 
