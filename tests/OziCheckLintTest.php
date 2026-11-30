@@ -71,6 +71,9 @@ class OziCheckLintTest extends TestCase
             $out
         );
         $this->assertStringContainsString('--lint: 1 achado(s) nas views.', $out);
+        // o resumo não pode dizer "Tudo certo!" quando o comando termina com código 1
+        $this->assertStringNotContainsString('Tudo certo!', $out);
+        $this->assertStringContainsString('Instalação OK', $out);
     }
 
     public function test_without_lint_the_attribute_check_does_not_run(): void

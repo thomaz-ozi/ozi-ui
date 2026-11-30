@@ -6,6 +6,10 @@ listed where they changed.
 
 ## [Unreleased]
 
+### Fixed
+- `ozi:check --lint`: with findings, the summary no longer says "Tudo certo!" right above the findings line
+  (the command exits with code 1). It now reads "Instalação OK" and then the findings.
+
 ## [2.12.0] — 2026-11-28
 
 ### Added

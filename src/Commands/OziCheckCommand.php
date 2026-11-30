@@ -203,7 +203,11 @@ class OziCheckCommand extends Command
 
         $this->newLine();
 
-        if ($allOk) {
+        // Com achado do --lint, o "Tudo certo!" contradizia a linha de baixo (e o código de saída 1):
+        // a instalação está OK, mas o comando falhou. O resumo diz as duas coisas.
+        if ($allOk && $lintFound > 0) {
+            $this->line('  <fg=green>✔ Instalação OK</> ozi-ui v2 instalado, sem deriva entre OziAssets e _pluginMap.');
+        } elseif ($allOk) {
             $this->line('  <fg=green>✔ Tudo certo!</> ozi-ui v2 instalado, sem deriva entre OziAssets e _pluginMap.');
         } else {
             $this->line('  <fg=yellow>⚠ Problemas encontrados.</> Arquivo ausente das DUAS origens (public/ e pacote)');
