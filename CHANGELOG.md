@@ -6,6 +6,20 @@ listed where they changed.
 
 ## [Unreleased]
 
+### Added
+- **`OZI.inspect()`** (browser). `await OZI.inspect(el)` tells what a component really understood: every attribute
+  with its effective value and where it came from (`attribute`, `i18n`, `default`, or `pluginConf` when the plugin
+  confirms it), the problems on that element (unknown attribute with the right name, an empty boolean that switches
+  the option off, plugin not loaded, did not mount, duplicate key, an instance stuck on an element no longer in the
+  DOM, the component CSS missing, a Livewire binding outside `wire:ignore`), its state (value, open, options, rules…),
+  the active theme and the last `ozi:change` events. `await OZI.inspect()` with no argument lists every component on
+  the page, including the ones whose plugin was not loaded. It returns plain JSON (an agent can read it) and, in
+  development, also prints a summary. It is read-only and never includes field values (passwords included).
+  New `core/ozi-inspect.js`, loaded by `ozi.js` and `@oziScripts`. The 10 plugins gained an `inspect(el)` hook:
+  `ozi-select` 6.7.0, `ozi-autocomplete` 4.2.0, `ozi-editor` 4.11.0, `ozi-audio` 4.4.0, `ozi-auth` 4.2.0,
+  `ozi-check` 3.1.0, `ozi-search` 4.1.0, `ozi-toggle` 3.1.0, `ozi-validate` 2.3.0, `ozi-loaddata` 5.1.0;
+  `ozi-attrs` 1.2.0 (`meta()`, `gone()`), `ozi.js` 2.2.0.
+
 ## [2.12.1] — 2026-11-29
 
 ### Security

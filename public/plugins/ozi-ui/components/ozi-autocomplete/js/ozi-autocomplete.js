@@ -2,10 +2,13 @@
  * ------------------------------------------
  * ozi-autocomplete
  * ------------------------------------------
- * Ver: 4.1.2
- * 2026-11-26
+ * Ver: 4.2.0
+ * 2026-11-30
  *
  * Changelog:
+ *   - v4.2.0: `inspect(el)` e `inspectRoot(el)` (gancho do OZI.inspect, N8, 2.13.0): valor, rótulo,
+ *       aberto, nº de opções; do dropdown gerado a raiz é o input;
+ *       `stale-instance`/`duplicate-key`. Só leitura.
  *   - v4.1.2: [I18N] Os textos padrão nunca passavam pelo dicionário: "No results", "Searching...",
  *       "Required field" e "Value already selected" eram fixos em INGLÊS (regra R11), e as chaves
  *       `autocomplete.empty`/`uniqueMessage` dos lang/*.js nunca eram lidas. Num site em português o
@@ -857,6 +860,37 @@
             });
         },
         get:        function (k)       { return _resolve(k); },
+        /* [4.2.0, N8] ganchos do OZI.inspect (core/ozi-inspect.js): só leitura */
+        inspect:    function (el) {
+            var i = _resolve(el);
+            // instância da chave presa a outro elemento: fora do DOM = morph sem destroy; no DOM = chave duplicada
+            var probs = [];
+            if (i && i.input !== el) {
+                var gone = !document.documentElement.contains(i.input);
+                probs.push(gone ? { code: 'stale-instance', message: 'a instância da chave "' + i.key + '" está presa a um elemento que saiu do DOM (re-render sem destroy)' }
+                                : { code: 'duplicate-key', message: 'a chave "' + i.key + '" já pertence a outro elemento: este não montou' });
+            }
+            if (!i || i.input !== el) return { mounted: !!(el && el.__oziAutocompleteInitialized) && !probs.length, problems: probs };
+            var item = i.getItem();
+            return {
+                mounted: true,
+                state: {
+                    value:   i.getValue(),
+                    label:   item && item.label != null ? String(item.label) : null,
+                    open:    !!i.isOpen,
+                    options: (i.options || []).length
+                }
+            };
+        },
+        /* o dropdown é gerado fora do <input>: dele, a raiz é o input da instância */
+        inspectRoot: function (el) {
+            var dd = el && el.closest ? el.closest('.ozi-autocomplete-dropdown') : null;
+            if (!dd) return null;
+            for (var k in _instances) {
+                if (_instances[k] && _instances[k].dropdown === dd) return _instances[k].input;
+            }
+            return null;
+        },
         getAll:     function ()        { return Object.keys(_instances).map(function (k) { return _instances[k]; }); },
         destroy:    function (k)       { var i = _resolve(k); if (i) i.destroy(); },
         reload:     function (k)       { var i = _resolve(k); return i ? i.reload() : null; },

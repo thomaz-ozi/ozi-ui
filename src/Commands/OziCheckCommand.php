@@ -64,6 +64,7 @@ class OziCheckCommand extends Command
         'core/ozi-theme.js',
         'core/ozi-hooks.js',
         'core/ozi-attrs.js',         // aviso OZI-W001 (2.10.0)
+        'core/ozi-inspect.js',       // OZI.inspect (2.13.0, N8)
         'core/ozi-lang.js',
         'core/helpers/ozi-helpers.js',
         'core/ozi-loader.js',

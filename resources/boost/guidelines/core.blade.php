@@ -57,6 +57,11 @@ child's `wire:ignore` inside a `wire:key` that includes the parent value and cle
   fix what it reports.
 - In the browser (development), the same mistakes log `OZI-W001`/`OZI-W002` in the console with the
   suggested name: use the suggestion.
+- In the browser, `await OZI.inspect()` lists every component on the page (plugin, key, mounted,
+  problems) and `await OZI.inspect(el)` returns one as JSON: each attribute with its effective value and
+  where it came from (`attribute`, `i18n`, `default`, `pluginConf`), the problems on that element (wrong
+  name, empty boolean that switches the option off, plugin not loaded, duplicate key, CSS missing) and its
+  state. Use it to confirm a change did what you meant, instead of guessing from the markup.
 - After `composer update ozi-ui/core`, run `php artisan ozi:upgrade`: it updates the published copy in
   `public/plugins/ozi-ui` (if there is one), lists what changed with security fixes first, and runs
   the lint.

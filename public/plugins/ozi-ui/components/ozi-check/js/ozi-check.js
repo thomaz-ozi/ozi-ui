@@ -2,8 +2,8 @@
  * ------------------------------------------
  * ozi-check
  * ------------------------------------------
- * Ver: 3.0.1
- * 2026-11-27
+ * Ver: 3.1.0
+ * 2026-11-30
  *
  * Responsabilidade:
  *   - Gerenciar checkboxes hierárquicos em 3 níveis por grupo
@@ -22,6 +22,9 @@
  * Eventos: ozi:check-change
  *
  * Changelog:
+ *   - v3.1.0: `inspect(el)` (gancho do OZI.inspect, N8, 2.13.0): papel (switch/group/item),
+ *       marcado/indeterminado/desabilitado e cada grupo (habilitado, itens, marcados). `_initDone`
+ *       marca a delegação ligada.
  *   - v3.0.1: 4 correcoes achadas pelo manifesto (ozi-check.manifest.json, pacote 2.11.4), sem
  *       mudar a API:
  *       - [FIX] Nome de grupo com aspas (ou `\`) quebrava o seletor: o querySelectorAll lancava
@@ -389,7 +392,10 @@
     // [7] INIT / REFRESH
     // ─────────────────────────────────────────────
 
+    var _initDone = false;   // [3.1.0] delegação ligada (o OZI.inspect pergunta "montou?")
+
     function init() {
+        _initDone = true;
         _bindSwitch();
         _bindGroup();
         _bindItem();
@@ -414,7 +420,27 @@
         setGroupEnabledState: setGroupEnabledState,
         setAllItems:          setAllItems,
         syncGroup:            syncGroup,
-        syncAllGroups:        syncAllGroups
+        syncAllGroups:        syncAllGroups,
+        /* [3.1.0, N8] gancho do OZI.inspect (core/ozi-inspect.js): só leitura */
+        inspect: function (el) {
+            var role = el.hasAttribute('data-ozi-check-switch') ? 'switch'
+                     : el.hasAttribute('data-ozi-check-group')  ? 'group'
+                     : el.hasAttribute('data-ozi-check-item')   ? 'item' : null;
+            if (!role) return { mounted: false };
+            var attr   = { 'switch': 'data-ozi-check-switch', group: 'data-ozi-check-group', item: 'data-ozi-check-item' }[role];
+            var groups = _parseGroupList(el.getAttribute(attr));
+            return {
+                mounted: _initDone,
+                state: {
+                    role: role, checked: !!el.checked, indeterminate: !!el.indeterminate, disabled: !!el.disabled,
+                    groups: groups.map(function (g) {
+                        var e = getGroupElements(g);
+                        return { name: g, enabled: isGroupEnabled(g), items: e.itemEls.length,
+                                 checked: e.itemEls.filter(function (i) { return i.checked; }).length };
+                    })
+                }
+            };
+        }
     };
 
 

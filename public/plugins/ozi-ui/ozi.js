@@ -3,8 +3,11 @@
  * ------------------------------------------
  * ozi
  * ------------------------------------------
- * Ver: 2.1.0
- * 2026-11-22
+ * Ver: 2.2.0
+ * 2026-11-30
+ *
+ * v2.2.0 — carrega core/ozi-inspect.js (opcional, logo após o ozi-attrs, que ele usa): OZI.inspect(),
+ *   N8 do roadmap "pronto para IA" (pacote 2.13.0). OZI.version → 2.2.0.
  *
  * v2.1.0 — carrega core/ozi-attrs.js (opcional, logo após o ozi-hooks): aviso OZI-W001 de atributo
  *   data-ozi-* desconhecido, só em desenvolvimento (decisão #25). OZI.version → 2.1.0.
@@ -93,7 +96,7 @@
      * ───────────────────────────────────────────── */
 
     var OZI = {
-        version: '2.1.0',
+        version: '2.2.0',
 
         conf:         {},
         theme:        {},
@@ -254,6 +257,7 @@
             { url: base + 'core/ozi-theme.js',             optional: true  },
             { url: base + 'core/ozi-hooks.js',             optional: true  },
             { url: base + 'core/ozi-attrs.js',             optional: true  },
+            { url: base + 'core/ozi-inspect.js',           optional: true  },
             { url: base + 'core/ozi-lang.js',              optional: true  },
             { url: base + 'core/helpers/ozi-helpers.js',   optional: true  },
             { url: base + 'core/ozi-loader.js',            optional: false },

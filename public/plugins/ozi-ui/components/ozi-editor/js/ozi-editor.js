@@ -2,8 +2,8 @@
  * ------------------------------------------
  * ozi-editor
  * ------------------------------------------
- * Ver: 4.10.4
- * 2026-11-29
+ * Ver: 4.11.0
+ * 2026-11-30
  *
  * Editor WYSIWYG (contenteditable) com toolbar declarativa, modos html/md,
  * dropdowns de heading/classes, source view, sanitizacao e validacao.
@@ -19,6 +19,10 @@
  *   ozi:editor-sanitized (4.10.0)
  *
  * Changelog:
+ *   - v4.11.0: `inspect(el)` e `inspectRoot(el)` (gancho do OZI.inspect, N8, 2.13.0): tipo, modo
+ *       código, vazio, classes do dropdown, perda do sanitizador; origem real da cor da UI
+ *       (`OZI.conf.components.editor.uicolor`; o `pluginConf.editor.uicolor` dos padrões NÃO é
+ *       lido); da UI gerada a raiz é o textarea; `stale-instance`/`duplicate-key`. Só leitura.
  *   - v4.10.4: [SEGURANCA] o sanitizador (ozi-editor-sanitize 1.3.0) so mantem as classes
  *       que este editor grava: as do `data-ozi-editor-class` (dropdown "Classes"). Passadas
  *       nos 3 pontos que sanitizam (carregar/setValue/sair do codigo, colar, colar formatado)
@@ -4336,6 +4340,47 @@
         },
 
         get:     function (k) { return _resolve(k); },
+        /* [4.11.0, N8] ganchos do OZI.inspect (core/ozi-inspect.js): só leitura */
+        inspect: function (el) {
+            var i = _resolve(el);
+            // instância da chave presa a outro elemento: fora do DOM = morph sem destroy; no DOM = chave duplicada
+            var probs = [];
+            if (i && i.textarea !== el) {
+                var gone = !document.documentElement.contains(i.textarea);
+                probs.push(gone ? { code: 'stale-instance', message: 'a instância da chave "' + i.key + '" está presa a um elemento que saiu do DOM (re-render sem destroy)' }
+                                : { code: 'duplicate-key', message: 'a chave "' + i.key + '" já pertence a outro elemento: este não montou' });
+            }
+            if (!i || i.textarea !== el) return { mounted: false, problems: probs };
+            var html = String(i.getValue() || '');
+            var res  = { mounted: true, state: {
+                type:       i.editorType,
+                sourceMode: !!i.isSourceMode,
+                disabled:   !!i.isDisabled,
+                length:     html.length,
+                empty:      !String(i.content ? i.content.textContent : html).replace(/\s+/g, '').length,
+                classes:    i._sanitizeClasses(),
+                sanitizedLoss: i.lastSanitize ? (i.lastSanitize.removed || []).length : 0
+            } };
+            // D9: sem atributo, a cor da UI vem de OZI.conf.components.editor.uicolor (é o que o
+            // construtor lê; o pluginConf.editor.uicolor dos padrões do ozi-conf NÃO é lido)
+            var oc = window.OZI && window.OZI.conf;
+            var cc = oc && oc.components && oc.components.editor;
+            if (!el.hasAttribute('data-ozi-editor-uicolor')) {
+                res.config = { 'uicolor': cc && cc.uicolor
+                    ? { value: String(cc.uicolor), from: 'pluginConf', path: 'components.editor.uicolor' }
+                    : { value: String(i.uicolor), from: 'default' } };
+            }
+            return res;
+        },
+        /* a UI é gerada ao lado do <textarea>: dela, a raiz é o textarea da instância */
+        inspectRoot: function (el) {
+            var wrap = el && el.closest ? el.closest('.ozi-editor-wrap') : null;
+            if (!wrap) return null;
+            for (var k in _instances) {
+                if (_instances[k] && _instances[k].wrap === wrap) return _instances[k].textarea;
+            }
+            return null;
+        },
         getAll:  function ()  { return Object.keys(_instances).map(function (k) { return _instances[k]; }); },
         destroy: function (k) { var i = _resolve(k); if (i) i.destroy(); },
         reload:  function (k) { var i = _resolve(k); return i ? i.reload() : null; },

@@ -2,8 +2,8 @@
  * ------------------------------------------
  * ozi-auth
  * ------------------------------------------
- * Ver: 4.1.2
- * 2026-11-27
+ * Ver: 4.2.0
+ * 2026-11-30
  *
  * Responsabilidade:
  *   - Validacao de senha/confirmacao/email/usuario aplicada a um <form> inteiro
@@ -24,6 +24,10 @@
  * Eventos: ozi:init, ozi:auth-change, ozi:auth-ready, ozi:auth-broken, ozi:destroy
  *
  * Changelog:
+ *   - v4.2.0: `inspect(el)` e `inspectRoot(el)` (gancho do OZI.inspect, N8, 2.13.0): a raiz é o
+ *       <form>; campos presentes, regras que passam, acesso, e a origem de
+ *       passMin/passMax/userCaracter (atributo/pluginConf/padrão). Nunca devolve valor de campo nem
+ *       o tamanho da senha. `_authParams()` extraído do `_evaluateForm` (mesma conta).
  *   - v4.1.2: achados do manifesto (2.11.8):
  *       - [FIX] "Nao pode conter partes do email": o fim do dominio (com, net, org, br...)
  *         entrava na lista, e com joao@empresa.com qualquer senha com "com" era barrada
@@ -675,22 +679,43 @@
     // [11] AVALIACAO DO FORM
     // ─────────────────────────────────────────────
 
-    function _evaluateForm(form, source) {
-        var mode     = _getMode(form);
-        var disabled = mode.disabled || {};
-
+    /* [4.2.0] os parametros da avaliacao, num lugar so: o _evaluateForm e o gancho do OZI.inspect
+       (que precisa dizer DE ONDE veio cada numero, sem repetir a conta). `from` por parametro:
+       'attribute' | 'pluginConf' | 'default'. */
+    function _authParams(form) {
         var mail    = form.querySelector('[data-ozi-auth-mail]');
         var pass    = form.querySelector('[data-ozi-auth-pass]');
         var confirm = form.querySelector('[data-ozi-auth-confirm]');
         var user    = form.querySelector('[data-ozi-auth-user]');
+        var pluginConf = window.OZI && window.OZI.conf && window.OZI.conf.pluginConf && window.OZI.conf.pluginConf.auth;
+        var from = {};
 
-        var pluginConf   = window.OZI && window.OZI.conf && window.OZI.conf.pluginConf && window.OZI.conf.pluginConf.auth;
-        var passMin      = parseInt(_attr(pass, 'data-ozi-auth-pass-min') || '', 10)      || (pluginConf && pluginConf.passMin)      || 8;
-        var passMax      = parseInt(_attr(pass, 'data-ozi-auth-pass-max') || '', 10)      || (pluginConf && pluginConf.passMax)      || 64;
-        var userCaracter = parseInt(_attr(user, 'data-ozi-auth-user-caracter') || '', 10) || (pluginConf && pluginConf.userCaracter) || 0;
+        function pick(el, attr, confKey, fallback) {
+            var v = parseInt(_attr(el, attr) || '', 10);
+            if (v) { from[confKey] = 'attribute'; return v; }
+            if (pluginConf && pluginConf[confKey]) { from[confKey] = 'pluginConf'; return pluginConf[confKey]; }
+            from[confKey] = 'default';
+            return fallback;
+        }
+
+        var passMin      = pick(pass, 'data-ozi-auth-pass-min', 'passMin', 8);
+        var passMax      = pick(pass, 'data-ozi-auth-pass-max', 'passMax', 64);
+        var userCaracter = pick(user, 'data-ozi-auth-user-caracter', 'userCaracter', 0);
         // [4.1.2] sem campo de usuario nao ha regra de usuario (o padrao do pluginConf e 4, e
         // o usuario vazio travava o botao sem aparecer em lista nenhuma)
-        if (!user) userCaracter = 0;
+        if (!user) { userCaracter = 0; from.userCaracter = 'default'; }
+
+        return { mail: mail, pass: pass, confirm: confirm, user: user,
+                 passMin: passMin, passMax: passMax, userCaracter: userCaracter, from: from };
+    }
+
+    function _evaluateForm(form, source) {
+        var mode     = _getMode(form);
+        var disabled = mode.disabled || {};
+
+        var p            = _authParams(form);
+        var mail         = p.mail, pass = p.pass, confirm = p.confirm, user = p.user;
+        var passMin      = p.passMin, passMax = p.passMax, userCaracter = p.userCaracter;
 
         var result = _oziAuth({
             user:         _val(user),
@@ -823,6 +848,41 @@
         },
         destroy: function (root) {
             _destroyScope(_toEl(root) || (root ? null : document));
+        },
+        /* [4.2.0, N8] gancho do OZI.inspect (core/ozi-inspect.js): só leitura. A unidade do
+           componente é o <form>; os atributos ficam nos campos. ⚠️ Nunca devolve valor de campo nem
+           o tamanho da senha (auditoria de 2026-11-19: a senha não vaza em DOM/log/evento): só quais
+           regras passam e se o acesso está liberado. */
+        inspect: function (el) {
+            var form = el && el.nodeName === 'FORM' ? el : (el && el.closest ? el.closest('form') : null);
+            if (!form) return { mounted: false };
+            var p = _authParams(form), mode = _getMode(form);
+            var r = _oziAuth({
+                user: _val(p.user), userCaracter: p.userCaracter, mail: _val(p.mail),
+                password: _val(p.pass), confirm: _val(p.confirm),
+                passMin: p.passMin, passMax: p.passMax, disabled: mode.disabled || {}
+            });
+            var rules = {};
+            Object.keys(r).forEach(function (k) { if (typeof r[k] === 'boolean') rules[k] = r[k]; });
+            var cfg = {}, map = { passMin: 'pass-min', passMax: 'pass-max', userCaracter: 'user-caracter' };
+            Object.keys(map).forEach(function (k) {
+                var e = { value: p[k], from: p.from[k] };
+                if (p.from[k] === 'pluginConf') e.path = 'auth.' + k;
+                cfg[map[k]] = e;
+            });
+            return {
+                mounted: _inited.has(form),
+                state: { fields: { mail: !!p.mail, pass: !!p.pass, confirm: !!p.confirm, user: !!p.user },
+                         rules: rules, submit: !!mode.submit, list: !!mode.list, dropdown: !!mode.dropdown },
+                config: cfg
+            };
+        },
+        /* campo do auth -> o <form> dele */
+        inspectRoot: function (el) {
+            if (!el || !el.closest) return null;
+            if (!el.closest('[data-ozi-auth-mail], [data-ozi-auth-pass], [data-ozi-auth-confirm], [data-ozi-auth-user], [data-ozi-auth-submit]') &&
+                !(el.nodeName === 'FORM' && _inited.has(el))) return null;
+            return el.nodeName === 'FORM' ? el : el.closest('form');
         }
     };
 

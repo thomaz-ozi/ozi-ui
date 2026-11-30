@@ -2,8 +2,8 @@
  * ------------------------------------------
  * ozi-loaddata
  * ------------------------------------------
- * Ver: 5.0.3
- * 2026-11-27
+ * Ver: 5.1.0
+ * 2026-11-30
  *
  * Responsabilidade:
  *   - Orquestra fetch, UI, progress bar, busy state, actions
@@ -24,6 +24,8 @@
  * Expoe: window.oziLoadData, window.__zldConf
  *
  * Changelog:
+ *   - v5.1.0: `oziLoadData.inspect(el)` (gancho do OZI.inspect, N8, 2.13.0): ocupado,
+ *       aria-disabled, coletor pronto. O loaddata se expõe só no window; o inspect procura aqui.
  *   - v5.0.3: 3 correcoes achadas pelo manifesto (ozi-loaddata.manifest.json, pacote 2.11.4):
  *       - [I18N] os alertas de erro eram fixos em portugues ("Erro ao carregar.", "Nao foi
  *         possivel carregar."...) e as chaves de lang/ (loadData.sending/error/success) nunca
@@ -1122,6 +1124,22 @@
     // O ponto unico de configuracao global e window.oziConf do ozi.js,
     // que delega para OziConf.apply() e atualiza OZI.conf (tema, lang, plugins).
     // Exportar oziConf aqui sobrescrevia o oziConf do core apos loadPlugins().
+
+    /* [5.1.0, N8] gancho do OZI.inspect (core/ozi-inspect.js): só leitura. O loaddata se expõe só
+       no window (oziLoadData), não em OZI.modules; o inspect procura o gancho aqui. */
+    oziLoadData.inspect = function (el) {
+        if (!el || el.nodeType !== 1) return { mounted: false };
+        var has = false;
+        for (var i = 0; i < el.attributes.length; i++) {
+            if (el.attributes[i].name.indexOf('data-zld-') === 0) { has = true; break; }
+        }
+        if (!has) return { mounted: false };
+        return { mounted: true, state: {
+            busy:         el.getAttribute('data-zld-busy') === 'true',
+            ariaDisabled: el.getAttribute('aria-disabled') === 'true',
+            collector:    !!window.OziCollector
+        } };
+    };
 
     window.oziLoadData          = oziLoadData;
 

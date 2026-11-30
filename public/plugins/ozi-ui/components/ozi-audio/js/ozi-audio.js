@@ -2,10 +2,12 @@
  * ------------------------------------------
  * ozi-audio
  * ------------------------------------------
- * Ver: 4.3.1
- * 2026-11-27
+ * Ver: 4.4.0
+ * 2026-11-30
  *
  * Changelog:
+ *   - v4.4.0: `inspect(el)` (gancho do OZI.inspect, N8, 2.13.0): modo, url, tocando, tempo/duração,
+ *       gravando, pausado, status; `stale-instance`. Só leitura.
  *   - v4.3.1: achados do manifesto (2.11.7):
  *       - [FIX] Parar a gravacao com ela PAUSADA contava o tempo de pausa na
  *         duracao (evento ozi:audio-recorded e o `duration` enviado ao servidor):
@@ -1124,6 +1126,29 @@
             return null;
         },
 
+        /* [4.4.0, N8] gancho do OZI.inspect (core/ozi-inspect.js): só leitura */
+        inspect: function (el) {
+            var i = el && el.id ? _instances[el.id] : null;
+            var probs = [];
+            if (i && i.root !== el && !document.documentElement.contains(i.root)) {
+                probs.push({ code: 'stale-instance', message: 'a instância "' + el.id + '" está presa a um elemento que saiu do DOM (re-render sem destroy)' });
+            }
+            if (!i || i.root !== el) return { mounted: !!(el && el.__oziAudioInitialized) && !probs.length, problems: probs };
+            var a = i.audio;
+            return {
+                mounted: true,
+                state: {
+                    mode:      i.mode,
+                    url:       i.url || null,
+                    playing:   !!(a && !a.paused),
+                    time:      a ? Math.round((a.currentTime || 0) * 10) / 10 : null,
+                    duration:  a && isFinite(a.duration) ? Math.round(a.duration * 10) / 10 : null,
+                    recording: !!i.isRecording,
+                    paused:    !!i.isPaused,
+                    status:    i.status ? String(i.status.textContent || '') : null
+                }
+            };
+        },
         getAll:     function ()   { return Object.keys(_instances).map(function (k) { return _instances[k]; }); },
         destroy:    function (id) { var i = this.get(id); if (i) i.destroy(); },
         play:       function (id) { var i = this.get(id); if (i) i.play_('api'); },

@@ -2,10 +2,13 @@
  * ------------------------------------------
  * ozi-select
  * ------------------------------------------
- * Ver: 6.6.6
- * 2026-11-26
+ * Ver: 6.7.0
+ * 2026-11-30
  *
  * Changelog:
+ *   - v6.7.0: `inspect(el)` na API (gancho do OZI.inspect, N8, pacote 2.13.0): modo, valor,
+ *       rótulos, aberto, nº de opções, desabilitado, obrigatório; `stale-instance` (instância da
+ *       chave presa a elemento fora do DOM) e `duplicate-key`. Só leitura.
  *   - v6.6.6: [I18N/A11Y] Os `aria-label` do botão limpar ("Limpar seleção"), do botão abrir
  *       ("Abrir opções") e do × de cada etiqueta ("Remover {label}") eram fixos em português: o
  *       leitor de tela anunciava em português num site em inglês (regra R11). Agora vêm de
@@ -1732,6 +1735,32 @@
                    : (s.nodeType === 1 ? s : null);
             if (!el) return null;
             return instances[String(el.getAttribute('data-ozi-select') || '').trim()] || null;
+        },
+
+        /* [6.7.0, N8] gancho do OZI.inspect (core/ozi-inspect.js): só leitura, dado serializável */
+        inspect: function (el) {
+            var i = this.get(el);
+            // instância da chave presa a outro elemento: fora do DOM = morph sem destroy; no DOM = chave duplicada
+            var probs = [];
+            if (i && i.root !== el) {
+                var gone = !document.documentElement.contains(i.root);
+                probs.push(gone ? { code: 'stale-instance', message: 'a instância da chave "' + i.key + '" está presa a um elemento que saiu do DOM (re-render sem destroy)' }
+                                : { code: 'duplicate-key', message: 'a chave "' + i.key + '" já pertence a outro elemento: este não montou' });
+            }
+            if (!i || i.root !== el) return { mounted: !!(el && el.__oziSelectInitialized) && !probs.length, problems: probs };
+            var items = i.getSelectedItems();
+            return {
+                mounted: true,
+                state: {
+                    mode:     i.mode,
+                    value:    i.getValue(),
+                    labels:   items.map(function (it) { return it && it.label != null ? String(it.label) : null; }),
+                    open:     !!i.isOpen,
+                    options:  (i.options || []).length,
+                    disabled: !!i.isDisabledConfig,
+                    required: !!(i.isRequired && i.isRequired())
+                }
+            };
         },
 
         getAll:  function () { return Object.values(instances); },

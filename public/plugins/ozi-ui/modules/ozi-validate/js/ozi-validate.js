@@ -2,8 +2,8 @@
  * ------------------------------------------
  * ozi-validate
  * ------------------------------------------
- * Ver: 2.2.3
- * 2026-11-26
+ * Ver: 2.3.0
+ * 2026-11-30
  *
  * Responsabilidade:
  *   - Motor generico de validacao de campos por container
@@ -24,6 +24,9 @@
  * Expoe: OZI.modules.validate, window.oziValidateContainer (compat)
  *
  * Changelog:
+ *   - v2.3.0: `inspect(el)` (gancho do OZI.inspect, N8, 2.13.0): no campo, adapter, obrigatório,
+ *       válido, vazio (nunca o valor, e sem marcar o campo como o `field()` faz); no botão
+ *       `data-ozi-validate`, o estado do form (container silencioso). Só leitura.
  *   - v2.2.3: [FIX] Mensagem pela causa: campo vazio → `common.required`; e-mail preenchido e mal
  *       formado → `common.email` ("Informe um e-mail válido."); outro valor preenchido fora da regra
  *       (`minlength`, `maxlength`, `min`, `max`) → `common.invalid` ("Valor inválido."). Antes, os
@@ -691,6 +694,27 @@
 
         getAdapters: function () {
             return _adapters.map(function (a) { return a.name; }).concat(['native']);
+        },
+
+        /* [2.3.0, N8] gancho do OZI.inspect (core/ozi-inspect.js): só leitura, sem marcar o
+           campo (o `field()` marca). Nunca devolve o valor do campo: só vazio ou não. Num botão
+           `data-ozi-validate`, o estado é o do formulário dele (container silencioso). */
+        inspect: function (el) {
+            if (!el || el.nodeType !== 1) return { mounted: false };
+            if (el.hasAttribute('data-ozi-validate')) {
+                var form = el.form || (el.closest ? el.closest('form') : null);
+                if (!form) return { mounted: true, state: { role: 'gate', form: false } };
+                var r = _container({ container: form, silent: true });
+                return { mounted: true, state: { role: 'gate', form: true, valid: r.isValid,
+                         invalid: r.invalidFields.map(function (f) { return f.name; }) } };
+            }
+            var adapter  = _getAdapter(el);
+            var required = _parseBool(el, 'required', false) || _parseBool(el, 'data-ozi-required', false);
+            var value    = _call(adapter, 'getValue', el);
+            var empty    = value === null || value === undefined || value === '' ||
+                           (Array.isArray(value) && value.length === 0);
+            return { mounted: true, state: { role: 'field', adapter: adapter.name, required: required,
+                     valid: !!_call(adapter, 'isValid', el), empty: empty } };
         }
     };
 

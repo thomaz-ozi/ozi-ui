@@ -2,8 +2,8 @@
  * ------------------------------------------
  * ozi-toggle
  * ------------------------------------------
- * Ver: 3.0.1
- * 2026-11-27
+ * Ver: 3.1.0
+ * 2026-11-30
  *
  *
  *
@@ -32,6 +32,9 @@
  *        window.oziToggleToggle/Open/Close/Sync (compat v0.x)
  *
  * Changelog:
+ *   - v3.1.0: `inspect(el)` (gancho do OZI.inspect, N8, 2.13.0): papel (trigger/content), nome, nº
+ *       de triggers e conteúdos, aberto, aria-expanded; `no-content` no trigger sem conteúdo. Só
+ *       leitura.
  *   - v3.0.1: achados do manifesto (2.11.6):
  *       - [FIX] Conteudo escondido por CSS (classe com display:none, atributo
  *         hidden) agora abre: depois de limpar o display inline, se o CSS ainda
@@ -640,7 +643,25 @@
         close:   apiClose,
         toggle:  apiToggle,
         sync:    syncGroup,
-        syncAll: syncAllGroups
+        syncAll: syncAllGroups,
+        /* [3.1.0, N8] gancho do OZI.inspect (core/ozi-inspect.js): só leitura. A delegação do
+           clique é ligada no carregamento, então carregado = montado. */
+        inspect: function (el) {
+            var role = el.hasAttribute(ATTRS.trigger) ? 'trigger' : (el.hasAttribute(ATTRS.content) ? 'content' : null);
+            if (!role) return { mounted: false };
+            var id       = str(el.getAttribute(ATTRS[role]));
+            var contents = getContentsById(id);
+            var triggers = getTriggersById(id);
+            var out = { mounted: true, state: {
+                role: role, name: id, triggers: triggers.length, contents: contents.length,
+                open: contents.length ? contents.every(isOpen) : null,
+                ariaExpanded: role === 'trigger' ? el.getAttribute('aria-expanded') : null
+            } };
+            if (role === 'trigger' && !contents.length) {
+                out.problems = [{ code: 'no-content', message: ATTRS.content + '="' + id + '" → 0' }];
+            }
+            return out;
+        }
     };
 
 

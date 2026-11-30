@@ -247,7 +247,8 @@ class OziAssets
         $integrationsUrl = $this->base . 'core/ozi-integrations.js?v='     . $this->version;
         $hooksUrl        = $this->base . 'core/ozi-hooks.js?v='            . $this->version;
         $attrsUrl        = $this->base . 'core/ozi-attrs.js?v='            . $this->version;
-        $bootUrl         = $this->base . 'core/ozi-assets-boot.js?v='      . $this->version;
+        $inspectUrl      = $this->base . 'core/ozi-inspect.js?v='          . $this->version;
+        $bootUrl        = $this->base . 'core/ozi-assets-boot.js?v='      . $this->version;
         $readyUrl        = $this->base . 'core/ozi-assets-ready.js?v='     . $this->version;
 
         // ⚠️ 2.8.0 ([OZI-11] do SNDESK): o boot NÃO pode ser <script> inline. No `wire:navigate`
@@ -283,6 +284,9 @@ class OziAssets
               . '<script src="' . $hooksUrl . '"></script>' . "\n"
               // 2.10.0: logo após o ozi-hooks, para registrar a varredura no afterRender antes dos plugins
               . '<script src="' . $attrsUrl . '"></script>' . "\n"
+              // 2.13.0 (N8): OZI.inspect, logo após o ozi-attrs (usa o registro dele). Antes dos plugins:
+              // o ouvinte de ozi:change (só grava em desenvolvimento) pega desde o primeiro evento
+              . '<script src="' . $inspectUrl . '"></script>' . "\n"
               . $bootTag;
 
         // Dicionários logo após o boot: os arquivos de lang chamam

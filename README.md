@@ -179,7 +179,9 @@ php artisan vendor:publish --tag=ozi-ui
 missing or out of sync. `php artisan ozi:check --lint` (2.12+) also checks every `data-ozi-*`
 attribute in your Blade views against the plugin manifests (with the correct name for a typo) and
 whether each plugin you use is loaded by `@oziScripts`; it exits with code 1 on any finding, so it
-can run in CI or after an AI assistant edits a view. Both commands speak your app's language
+can run in CI or after an AI assistant edits a view. In the browser, `await OZI.inspect()` (2.13+) lists
+every component on the page, and `await OZI.inspect(el)` returns one as JSON: each attribute with its
+effective value and source, the problems on that element and its state. Both commands speak your app's language
 (`en`, `pt-BR` or `es`, from the Laravel locale; anything else falls back to English); `--lang=`
 overrides it.
 

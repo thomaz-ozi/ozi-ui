@@ -2,8 +2,8 @@
  * ------------------------------------------
  * ozi-search
  * ------------------------------------------
- * Ver: 4.0.1
- * 2026-11-27
+ * Ver: 4.1.0
+ * 2026-11-30
  *
  * Responsabilidade:
  *   - Filtro local de elementos DOM por texto, em tempo real
@@ -31,6 +31,8 @@
  * Eventos: ozi:search-filtered
  *
  * Changelog:
+ *   - v4.1.0: `inspect(el)` (gancho do OZI.inspect, N8, 2.13.0): busca, itens, visíveis, paginação;
+ *       `no-items` quando o seletor não acha nada. Só leitura.
  *   - v4.0.1: [SEGURANCA] achados do manifesto (2.11.5):
  *       - Highlight montado por nos de texto + <span> (textContent), nunca por
  *         innerHTML. Antes o texto do item voltava a ser lido como HTML: um item
@@ -714,6 +716,18 @@
             var input = _toEl(selectorOrEl);
             if (!input) return null;
             return _getPaginationState(input);
+        },
+
+        /* [4.1.0, N8] gancho do OZI.inspect (core/ozi-inspect.js): só leitura */
+        inspect: function (el) {
+            if (!el || !el.hasAttribute || !el.hasAttribute('data-ozi-search')) return { mounted: false };
+            var items = _resolveItems(el);
+            var shown = items.filter(function (it) { return it.style.display !== 'none' && !it.hidden; }).length;
+            var pg    = _getPaginationState(el);
+            var out   = { mounted: _inputBound, state: { query: String(el.value || ''), items: items.length, visible: shown,
+                          pagination: pg ? { page: pg.currentPage, pages: pg.totalPages, pageSize: pg.pageSize } : null } };
+            if (!items.length) out.problems = [{ code: 'no-items', message: 'data-ozi-search="' + el.getAttribute('data-ozi-search') + '" → 0' }];
+            return out;
         },
 
         setItems: function (selectorOrEl, items) {

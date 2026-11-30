@@ -2,8 +2,8 @@
  * ------------------------------------------
  * ozi-attrs
  * ------------------------------------------
- * Ver: 1.1.7
- * 2026-11-27
+ * Ver: 1.2.0
+ * 2026-11-30
  *
  * Responsabilidade:
  *   - Registro dos atributos `data-ozi-*` que o ozi-ui conhece (todos os plugins, num lugar só).
@@ -39,6 +39,9 @@
  *        known() }.
  *
  * Changelog:
+ *   - v1.2.0: `meta()` (namespaces, registro por plugin, compartilhados) e `gone(name)` (atributo
+ *       que saiu, com versão e dica) na API, para o `OZI.inspect` (core/ozi-inspect.js, 2.13.0, N8)
+ *       usar o mesmo registro e a mesma regra do aviso, sem duplicar. Aviso inalterado.
  *   - v1.1.7: registro do livewire gerado do manifesto do adapter (integrations/adapters/,
  *       2.11.9). Mesma lista. Agora todo registro por plugin sai de um manifesto; sobram à mão só
  *       SHARED_* e SPECIAL.
@@ -419,7 +422,21 @@
         isKnown: isKnown,
         suggest: suggest,
         enabled: enabled,
-        known:   function () { return Object.keys(_known).sort(); }
+        known:   function () { return Object.keys(_known).sort(); },
+        /** [1.2.0] o registro, para o OZI.inspect: { namespaces, registry: { ns: { author, internal } }, shared, sharedInternal } */
+        meta:    function () {
+            var reg = {};
+            Object.keys(REGISTRY).forEach(function (ns) {
+                reg[ns] = { author: REGISTRY[ns].author.slice(), internal: REGISTRY[ns].internal.slice() };
+            });
+            return { namespaces: Object.keys(REGISTRY), registry: reg,
+                     shared: SHARED_AUTHOR.slice(), sharedInternal: SHARED_INTERNAL.slice() };
+        },
+        /** [1.2.0] atributo que saiu: { since, hint } ou null */
+        gone:    function (name) {
+            var g = _gone(String(name || '').toLowerCase());
+            return g ? { since: g.since, hint: g.hint || null } : null;
+        }
     };
 
     window.OziAttrs = api;

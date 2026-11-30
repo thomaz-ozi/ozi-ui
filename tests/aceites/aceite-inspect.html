@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OZI-UI v2 — Aceite OZI.inspect (N8)</title>
+<style>
+    body { font-family: system-ui, sans-serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; }
+    h1 { font-size: 1.2rem; } .pass { color: #15803d; } .fail { color: #b91c1c; }
+    li { margin: .3rem 0; } code { background: #f3f4f6; padding: 0 .3em; border-radius: 3px; }
+    #veredito { font-weight: bold; font-size: 1.1rem; margin-top: 1rem; }
+    .palco { border: 1px dashed #ccc; padding: .5rem; margin: .5rem 0; }
+</style>
+</head>
+<body>
+<h1>OZI-UI v2 — Aceite <code>OZI.inspect</code> <small>(N8, core/ozi-inspect 1.0.0, pacote 2.13.0)</small></h1>
+<p>Critério (desenho <code>ozi-inspect-n8.md</code>, D1–D11 + 3 adições de 30/11): origem de cada valor, A2,
+W001 com sugestão, plugin não carregado, filho → raiz, resumo da página, resultado serializável, eventos em
+desenvolvimento e nota fora dele, manifesto indisponível, gancho dos 10 plugins, gancho que lança, chave
+duplicada, instância presa fora do DOM, seção de tema e CSS faltando.</p>
+<ul id="resultados"></ul>
+<div id="veredito">aguardando boot…</div>
+
+<div class="palco">
+    <div id="sel" data-ozi-select="uf" data-ozi-select-value-placeholder="Estado"
+         data-ozi-required="" data-ozi-select-multple="true"></div>
+    <script type="application/json" data-ozi-select-options="uf">[{"value":"SP","label":"São Paulo"},{"value":"RJ","label":"Rio de Janeiro"}]</script>
+
+    <div id="dup1" data-ozi-select="dup"></div>
+    <div id="dup2" data-ozi-select="dup"></div>
+    <script type="application/json" data-ozi-select-options="dup">[{"value":"a","label":"A"}]</script>
+
+    <textarea id="ed" data-ozi-editor-html="corpo" data-ozi-editor-tools="bold,classes"
+              data-ozi-editor-class="destaque:Destaque"><p>oi</p></textarea>
+
+    <input id="ac" data-ozi-autocomplete="cidade">
+    <script type="application/json" data-ozi-autocomplete-options="cidade">[{"value":"1","label":"Campinas"}]</script>
+
+    <div id="au" data-ozi-audio="player" data-ozi-audio-url="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA="></div>
+
+    <form id="fauth" novalidate>
+        <input id="amail" type="email" data-ozi-auth-mail value="a@b.com">
+        <input id="apass" type="password" data-ozi-auth-pass value="Segredo#Forte123">
+        <button type="submit" data-ozi-auth-submit>Entrar</button>
+    </form>
+
+    <input id="chk" type="checkbox" data-ozi-check-item="g1" checked>
+    <input type="checkbox" data-ozi-check-item="g1">
+
+    <input id="busca" data-ozi-search=".it">
+    <span class="it">alfa</span> <span class="it">beta</span>
+
+    <form id="fval"><input id="email" name="email" data-ozi-required="true" value="">
+        <input id="apelido" name="apelido" data-ozi-required="" value="">
+        <button type="submit" id="gate" data-ozi-validate>Enviar</button></form>
+
+    <button id="zld" data-zld-url="/nada" data-zld-method="post">Carregar</button>
+
+    <div wire:id="abc123"><div id="lwsem" data-ozi-select="lw" data-ozi-livewire-model="uf"></div></div>
+    <div wire:id="abc124"><div wire:ignore><div id="lwcom" data-ozi-select="lw2" data-ozi-livewire-model="uf"></div></div></div>
+
+    <button id="tg" data-ozi-toggle-trigger="painel">Abrir</button>
+    <div data-ozi-toggle-content="painel" style="display:none">conteúdo</div>
+</div>
+
+<script src="../plugins/ozi-ui/ozi.js"></script>
+<script>
+    // toggle de propósito FORA da lista: o inspect tem que acusar "não carregado"
+    oziConf({ plugins: ['select', 'editor', 'autocomplete', 'audio', 'auth', 'check', 'search', 'validate', 'loaddata'], lang: 'pt-BR' });
+
+    var erros = [];
+    window.addEventListener('error', function (ev) {
+        if (ev.message === 'Script error.' && !ev.filename && !ev.lineno) return;
+        erros.push((ev.message || 'error') + ' @ ' + ev.filename + ':' + ev.lineno);
+    });
+    function check(nome, ok, extra) {
+        var li = document.createElement('li');
+        li.className = ok ? 'pass' : 'fail';
+        li.textContent = (ok ? '✓ ' : '✗ ') + nome + (extra !== undefined && !ok ? ' — ' + (typeof extra === 'string' ? extra : JSON.stringify(extra)) : '');
+        document.getElementById('resultados').appendChild(li);
+        return ok;
+    }
+    function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+    function cfg(r, attr) { return (r.config || []).filter(function (c) { return c.attr === attr; })[0] || null; }
+    function codes(r) { return (r.problems || []).map(function (p) { return p.code; }); }
+    function serial(r) { try { return JSON.stringify(JSON.parse(JSON.stringify(r))) === JSON.stringify(r); } catch (e) { return false; } }
+
+    var vered = document.getElementById('veredito');
+    var watchdog = setTimeout(function () { vered.textContent = '✗ FALHOU — testes não terminaram em 25s'; vered.className = 'fail'; }, 25000);
+
+    OZI.ready(function () {
+        (async function () {
+            var todos = true;
+            await wait(400);
+            todos = check('OZI.inspect existe (e window.OziInspect)', typeof OZI.inspect === 'function' && window.OziInspect === OZI.inspect) && todos;
+
+            // manifesto indisponível: o 1º pedido do search falha (cache por plugin)
+            var realFetch = window.fetch;
+            window.fetch = function (u) { if (/ozi-search\.manifest\.json/.test(String(u))) return Promise.reject(new Error('rede')); return realFetch.apply(this, arguments); };
+            var rs = await OZI.inspect('#busca');
+            window.fetch = realFetch;
+            todos = check('manifesto indisponível: não quebra, problema manifest-unavailable, config com o atributo presente',
+                codes(rs).indexOf('manifest-unavailable') > -1 && !!cfg(rs, 'data-ozi-search'), rs) && todos;
+            todos = check('search: gancho com query, 2 itens, 2 visíveis', rs.state && rs.state.items === 2 && rs.state.visible === 2 && rs.mounted === true, rs.state) && todos;
+
+            // 1. select: origens, A2, W001, gancho, eventos
+            var r = await OZI.inspect('#sel');
+            todos = check('1a select: plugin/chave/loaded/mounted', r.plugin === 'select' && r.key === 'uf' && r.loaded && r.mounted === true, r) && todos;
+            var vp = cfg(r, 'data-ozi-select-value-placeholder');
+            todos = check('1b origem "attribute"', vp && vp.value === 'Estado' && vp.from === 'attribute', vp) && todos;
+            var sp = cfg(r, 'data-ozi-select-search-placeholder');
+            todos = check('1c origem "i18n" com a chave', sp && sp.from === 'i18n' && sp.key && typeof sp.value === 'string', sp) && todos;
+            var mu = cfg(r, 'data-ozi-select-multiple');
+            todos = check('1d origem "default" (flag ausente = false)', mu && mu.value === false && mu.from === 'default', mu) && todos;
+            // no select a presença liga (flag): data-ozi-required="" vale true para ELE
+            var rq = cfg(r, 'data-ozi-required');
+            todos = check('1e select: data-ozi-required="" vale true (flag do select), origem attribute', rq && rq.value === true && rq.from === 'attribute', rq) && todos;
+            // no campo do validate é bool: vazio = desligado (A2)
+            var r1 = await OZI.inspect('#apelido');
+            var rq1 = cfg(r1, 'data-ozi-required');
+            todos = check('1e2 A2 no campo do validate: data-ozi-required="" = false + nota + problema A2',
+                rq1 && rq1.value === false && !!rq1.note && codes(r1).indexOf('A2') > -1, r1) && todos;
+            var w = (r.problems || []).filter(function (p) { return p.code === 'OZI-W001'; })[0];
+            todos = check('1f W001 com sugestão data-ozi-select-multiple', w && w.attr === 'data-ozi-select-multple' && (w.suggest || []).indexOf('data-ozi-select-multiple') > -1, w) && todos;
+            todos = check('1g options em <script> aparece em parts', (r.parts || []).some(function (p) { return p.attr === 'data-ozi-select-options'; }), r.parts) && todos;
+            todos = check('1h D9: imageDimension NÃO é afirmado como pluginConf (o select não lê); pluginConf listado à parte',
+                !(r.config || []).some(function (c) { return c.from === 'pluginConf'; }) && r.pluginConf && r.pluginConf.imageDimension === '24px', r.pluginConf) && todos;
+            todos = check('1i gancho: state com options 2, mode, open false', r.state && r.state.options === 2 && r.state.open === false && !!r.state.mode, r.state) && todos;
+            todos = check('1j seção theme (nome default, css true)', r.theme && r.theme.name === 'default' && r.theme.css === true, r.theme) && todos;
+            todos = check('1k resultado serializável', serial(r)) && todos;
+
+            OZI.components.select.value('uf', 'SP'); await wait(50);
+            var r2 = await OZI.inspect('#sel');
+            todos = check('1l eventos (desenvolvimento): ozi:change com value SP e source api',
+                r2.events.length >= 1 && r2.events[r2.events.length - 1].value === 'SP' && r2.events[r2.events.length - 1].source === 'api' && r2.eventsNote === null, r2.events) && todos;
+            todos = check('1m state.value acompanha', r2.state.value === 'SP', r2.state) && todos;
+
+            // filho -> raiz (UI gerada dentro da raiz)
+            var child = document.querySelector('#sel *');
+            var rc = await OZI.inspect(child);
+            todos = check('1n filho do select -> raiz do select', rc.plugin === 'select' && rc.key === 'uf', rc.root) && todos;
+
+            // 2. chave duplicada
+            var rd = await OZI.inspect('#dup2');
+            todos = check('2a chave duplicada: duplicate-key (uma vez) e mounted false no 2º',
+                codes(rd).filter(function (c) { return c === 'duplicate-key'; }).length === 1 && rd.mounted === false, rd.problems) && todos;
+
+            // 3. editor: gancho, inspectRoot pela toolbar, origem default do uicolor (D9)
+            var re = await OZI.inspect('#ed');
+            todos = check('3a editor: mounted, state.type html, classes do dropdown', re.mounted === true && re.state.type === 'html' && re.state.classes.indexOf('destaque') > -1, re.state) && todos;
+            var uc = cfg(re, 'data-ozi-editor-uicolor');
+            todos = check('3b uicolor: o gancho diz a origem real (default, sem components.editor)', uc && uc.from === 'default', uc) && todos;
+            var btn = document.querySelector('.ozi-editor-wrap button');
+            var rb = btn ? await OZI.inspect(btn) : {};
+            todos = check('3c botão da toolbar -> textarea do editor (inspectRoot)', rb.plugin === 'editor' && rb.key === 'corpo', rb.root || rb.error) && todos;
+
+            // 4. instância presa fora do DOM (morph sem destroy)
+            var ed = document.getElementById('ed');
+            var clone = ed.cloneNode(true); clone.id = 'ed2';
+            var wrap = document.querySelector('.ozi-editor-wrap');
+            ed.parentNode.removeChild(ed); if (wrap) wrap.parentNode.removeChild(wrap);
+            document.querySelector('.palco').appendChild(clone);
+            var rst = await OZI.inspect(clone);
+            todos = check('4a elemento novo com a chave de uma instância fora do DOM: stale-instance', codes(rst).indexOf('stale-instance') > -1, rst.problems) && todos;
+
+            // 5. os demais ganchos
+            var ra = await OZI.inspect('#ac');
+            todos = check('5a autocomplete: mounted + state', ra.mounted === true && ra.state && ra.state.options === 1, ra.state) && todos;
+            var rau = await OZI.inspect('#au');
+            todos = check('5b audio: mounted + mode player', rau.mounted === true && rau.state && rau.state.mode === 'player', rau.state) && todos;
+            var rauth = await OZI.inspect('#apass');
+            var authTxt = JSON.stringify(rauth);
+            todos = check('5c auth: campo -> <form>, regras e config com origem', rauth.plugin === 'auth' && /form/.test(rauth.root) && rauth.state && rauth.state.rules && cfg(rauth, 'data-ozi-auth-pass-min'), rauth) && todos;
+            todos = check('5d auth: NUNCA expõe a senha nem o tamanho dela (nem em parts/root)', authTxt.indexOf('Segredo') === -1 && authTxt.indexOf('a@b.com') === -1 && authTxt.indexOf('"passLen"') === -1, authTxt) && todos;
+            var pageTxt = JSON.stringify(await OZI.inspect());
+            todos = check('5d2 resumo da página também sem a senha', pageTxt.indexOf('Segredo') === -1, pageTxt.slice(0, 200)) && todos;
+            var rk = await OZI.inspect('#chk');
+            todos = check('5e check: role item, grupo g1 com 2 itens e 1 marcado', rk.mounted === true && rk.state.role === 'item' && rk.state.groups[0].items === 2 && rk.state.groups[0].checked === 1, rk.state) && todos;
+            var rv = await OZI.inspect('#email');
+            todos = check('5f validate (campo): required, vazio, inválido; sem o valor', rv.plugin === 'validate' && rv.state.required === true && rv.state.empty === true && rv.state.valid === false && !('value' in rv.state), rv.state) && todos;
+            todos = check('5g validate: o inspect não marcou o campo (sem classe de inválido)', !/invalid/.test(document.getElementById('email').className), document.getElementById('email').className) && todos;
+            var rg = await OZI.inspect('#gate');
+            todos = check('5h validate (gate): estado do form, campo email inválido', rg.state && rg.state.role === 'gate' && rg.state.valid === false && rg.state.invalid.length === 1, rg.state) && todos;
+            var rz = await OZI.inspect('#zld');
+            todos = check('5i loaddata: gancho no window.oziLoadData, busy false', rz.plugin === 'loaddata' && rz.loaded && rz.mounted === true && rz.state.busy === false, rz) && todos;
+
+            // 6. plugin não carregado + CSS faltando
+            var rt = await OZI.inspect('#tg');
+            todos = check('6a toggle fora do oziConf: loaded false + not-loaded', rt.loaded === false && codes(rt).indexOf('not-loaded') > -1, rt.problems) && todos;
+            todos = check('6b toggle: css-missing (ozi-toggle.css não carregado)', codes(rt).indexOf('css-missing') > -1 && rt.theme.css === false, rt.theme) && todos;
+
+            // 6c. Livewire fora de wire:ignore
+            var rl = await OZI.inspect('#lwsem');
+            var rl2 = await OZI.inspect('#lwcom');
+            var lwCodes = (rl.results || [rl]).map(codes).join(' ');
+            var lwCodes2 = (rl2.results || [rl2]).map(codes).join(' ');
+            todos = check('6c data-ozi-livewire-* dentro de wire:id sem wire:ignore: livewire-no-ignore; com wire:ignore, não',
+                /livewire-no-ignore/.test(lwCodes) && !/livewire-no-ignore/.test(lwCodes2), lwCodes + ' / ' + lwCodes2) && todos;
+            todos = check('6d select + livewire no mesmo elemento: { results } com os dois plugins',
+                Array.isArray(rl.results) && rl.results.map(function (x) { return x.plugin; }).sort().join(',') === 'livewire,select', rl.results && rl.results.map(function (x) { return x.plugin; })) && todos;
+
+            // 7. gancho que lança
+            var orig = OZI.components.check.inspect;
+            OZI.components.check.inspect = function () { throw new Error('boom'); };
+            var rh = await OZI.inspect('#chk');
+            OZI.components.check.inspect = orig;
+            todos = check('7a gancho que lança vira hook-failed, o inspect segue', codes(rh).indexOf('hook-failed') > -1 && Array.isArray(rh.config), rh.problems) && todos;
+
+            // 8. resumo da página
+            var page = await OZI.inspect();
+            todos = check('8a resumo: components com plugin/key/loaded/problems', Array.isArray(page.components) && page.components.length >= 10 && typeof page.summary === 'string', page) && todos;
+            todos = check('8b resumo inclui o toggle não carregado', page.components.some(function (c) { return c.plugin === 'toggle' && c.loaded === false; }), page.components) && todos;
+            todos = check('8c auth aparece uma vez (o form), não um por campo', page.components.filter(function (c) { return c.plugin === 'auth'; }).length === 1, page.components.filter(function (c) { return c.plugin === 'auth'; })) && todos;
+            todos = check('8d resumo serializável', serial(page)) && todos;
+
+            // 9. alvo inválido / fora de componente
+            var rn = await OZI.inspect('#nao-existe');
+            todos = check('9a seletor sem elemento: error, sem exceção', !!rn.error) && todos;
+            var rx = await OZI.inspect(document.querySelector('h1'));
+            todos = check('9b elemento fora de componente: error noComponent', !!rx.error && !rx.plugin) && todos;
+
+            // 10. fora de desenvolvimento: eventos vazios com nota
+            oziConf({ warnUnknown: false });
+            var rp = await OZI.inspect('#sel');
+            todos = check('10a fora de dev: events vazio + eventsNote', rp.events.length === 0 && !!rp.eventsNote, rp.eventsNote) && todos;
+            oziConf({ warnUnknown: true });
+
+            await wait(100);
+            todos = check('zero erros JS', erros.length === 0, erros.join(' | ')) && todos;
+            clearTimeout(watchdog);
+            vered.textContent = todos ? '✓ ACEITE OZI.inspect: PASSOU' : '✗ ACEITE OZI.inspect: FALHOU';
+            vered.className = todos ? 'pass' : 'fail';
+        })().catch(function (err) {
+            clearTimeout(watchdog);
+            check('exceção não tratada no teste', false, String(err) + (err && err.stack ? ' | ' + err.stack : ''));
+            vered.textContent = '✗ ACEITE OZI.inspect: FALHOU (exceção)';
+            vered.className = 'fail';
+        });
+    });
+</script>
+</body>
+</html>
