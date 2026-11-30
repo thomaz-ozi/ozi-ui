@@ -3,6 +3,7 @@
  * ozi-editor-md
  * ------------------------------------------
  * Ver: 2.4.0
+ * 2026-09-21
  *
  * Changelog:
  *   - v2.4.0: [FEAT] LISTA ANINHADA nos dois sentidos (acompanha
