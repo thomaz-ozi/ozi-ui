@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OZI-UI v2 — Aceite ozi-actions 2.0.2 (toast de erro no bootstrap5)</title>
+<style>
+    body { font-family: system-ui, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; }
+    h1 { font-size: 1.2rem; } .pass { color: #15803d; } .fail { color: #b91c1c; }
+    li { margin: .35rem 0; } code { background: #f3f4f6; padding: 0 .3em; border-radius: 3px; }
+    #veredito { font-weight: bold; font-size: 1.1rem; margin-top: 1rem; }
+</style>
+</head>
+<body>
+<h1>OZI-UI v2 — Aceite <small>(ozi-actions 2.0.2, pacote 2.13.3)</small></h1>
+<p>Tema bootstrap5 sem toastr: <code>level: 'error'</code> tem que virar <code>text-bg-danger</code> (o Bootstrap
+não tem <code>text-bg-error</code>). Negativo: falha no ozi-actions 2.0.1. <code>bootstrap.Toast</code> falso.</p>
+<ul id="resultados"></ul>
+<div id="veredito">aguardando…</div>
+
+<script>
+    window.OZI = { conf: { core: { log: false }, theme: 'bootstrap5' }, modules: {} };
+    var shows = 0;
+    window.bootstrap = {
+        Toast: function (el, opts) { this.el = el; this.opts = opts; },
+        Modal: { getOrCreateInstance: function () { return { show: function () {} }; }, getInstance: function () { return null; } }
+    };
+    window.bootstrap.Toast.prototype.show = function () { shows++; };
+</script>
+<script src="../plugins/ozi-ui/modules/ozi-actions/js/ozi-actions.js"></script>
+<script>
+    var erros = [];
+    window.addEventListener('error', function (ev) {
+        if (ev.message === 'Script error.' && !ev.filename && !ev.lineno) return;
+        erros.push((ev.message || 'error') + ' @ ' + ev.filename + ':' + ev.lineno);
+    });
+    function check(nome, ok, extra) {
+        var li = document.createElement('li');
+        li.className = ok ? 'pass' : 'fail';
+        li.textContent = (ok ? '✓ ' : '✗ ') + nome + (extra ? ' — ' + extra : '');
+        document.getElementById('resultados').appendChild(li);
+        return ok;
+    }
+    var vered = document.getElementById('veredito');
+    function ultimoToast() { var t = document.querySelectorAll('.toast'); return t[t.length - 1]; }
+
+    function runTests() {
+    try {
+        var todos = true;
+        var a = window.OziActions;
+
+        a.run([{ type: 'toast', payload: { message: 'Falhou', level: 'error' } }]);
+        var t1 = ultimoToast();
+        todos = check('error → text-bg-danger', !!t1 && t1.classList.contains('text-bg-danger'),
+            t1 ? 'class="' + t1.className + '"' : 'sem toast') && todos;
+        todos = check('nenhuma classe text-bg-error (não existe no Bootstrap)',
+            !document.querySelector('.text-bg-error')) && todos;
+        todos = check('a mensagem segue como texto', !!t1 && t1.querySelector('.toast-body').textContent === 'Falhou') && todos;
+
+        a.run([{ type: 'toast', payload: { message: 'Ok', level: 'success' } }]);
+        var t2 = ultimoToast();
+        todos = check('success continua text-bg-success', !!t2 && t2.classList.contains('text-bg-success')) && todos;
+        a.run([{ type: 'toast', payload: { message: 'Atenção', level: 'warning' } }]);
+        todos = check('warning continua text-bg-warning', ultimoToast().classList.contains('text-bg-warning')) && todos;
+        a.run([{ type: 'toast', payload: { message: 'Já é danger', level: 'danger' } }]);
+        todos = check('danger passado direto segue text-bg-danger', ultimoToast().classList.contains('text-bg-danger')) && todos;
+        todos = check('bootstrap.Toast.show() chamado nos 4', shows === 4, 'shows=' + shows) && todos;
+
+        // toastr presente: o nível segue `error` (é o nome do método do toastr)
+        var chamado = null;
+        window.toastr = { error: function (m) { chamado = 'error:' + m; } };
+        a.run([{ type: 'toast', payload: { message: 'via toastr', level: 'error' } }]);
+        todos = check('com toastr, error segue chamando toastr.error', chamado === 'error:via toastr', String(chamado)) && todos;
+        delete window.toastr;
+
+        todos = check('zero erros JS', erros.length === 0, erros.join(' | ') || null) && todos;
+
+        vered.textContent = todos ? '✓ ACEITE ozi-actions 2.0.2: PASSOU' : '✗ ACEITE ozi-actions 2.0.2: FALHOU';
+        vered.className = todos ? 'pass' : 'fail';
+    } catch (err) {
+        check('exceção não tratada', false, String(err) + (err && err.stack ? ' | ' + err.stack : ''));
+        vered.textContent = '✗ ACEITE ozi-actions 2.0.2: FALHOU (exceção)';
+        vered.className = 'fail';
+    }
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', runTests);
+    else runTests();
+</script>
+</body>
+</html>

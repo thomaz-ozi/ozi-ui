@@ -2,8 +2,8 @@
  * ------------------------------------------
  * ozi-actions
  * ------------------------------------------
- * Ver: 2.0.1
- * 2026-11-19
+ * Ver: 2.0.2
+ * 2026-12-01
  *
  * Responsabilidade:
  *   - Executar acoes declarativas retornadas pelo backend Laravel
@@ -21,6 +21,9 @@
  * Expoe: OZI.modules.actions, window.OziActions, window.zldActions (compat)
  *
  * Changelog:
+ *   - v2.0.2: [FIX] Tema bootstrap5 sem toastr: `level: 'error'` virava a classe `text-bg-error`, que
+ *       não existe no Bootstrap (o vermelho é `danger`), e o toast de erro saía sem cor. Agora
+ *       `error` → `text-bg-danger`. Achado no brainstorm do K3 (01/12), pacote 2.13.3.
  *   - v2.0.1: [SEGURANCA] auditoria 2026-11-19 (aceite-loaddata-ataques.html):
  *       (1) mensagem de toast ia para innerHTML nos adapters default e bootstrap5 —
  *       "Cliente <nome> salvo" com nome malicioso executava. Agora texto; HTML so com
@@ -158,8 +161,11 @@
             }
             // bootstrap 5 toast nativo
             if (window.bootstrap && window.bootstrap.Toast) {
+                // [2.0.2] o Bootstrap chama o vermelho de `danger`: `text-bg-error` não existe e o
+                // toast de erro saía sem cor. Só a classe muda; o toastr acima segue com `error`.
+                var bsLevel = level === 'error' ? 'danger' : level;
                 var toast = document.createElement('div');
-                toast.className = 'toast align-items-center text-bg-' + level +
+                toast.className = 'toast align-items-center text-bg-' + bsLevel +
                     ' border-0 position-fixed bottom-0 end-0 m-3';
                 toast.setAttribute('role', 'alert');
                 toast.innerHTML =
