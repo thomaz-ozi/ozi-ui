@@ -6,6 +6,25 @@ listed where they changed.
 
 ## [Unreleased]
 
+## [2.13.2] — 2026-12-01
+
+### Fixed
+- **Recorded audio on Chrome: timeline and total time.** Chrome's `MediaRecorder` writes webm without a duration,
+  so the recorded file reports `duration = Infinity`: the total time showed `0:00`, the progress bar did not move
+  and clicking the timeline threw a `TypeError`. The player now falls back to the duration measured while
+  recording (`ozi-audio` 4.4.1).
+- **Audio icon fallback shown as code.** When an icon SVG failed to load, the fallback was an HTML entity applied
+  as text, so `&#9654;` appeared on the button. The fallbacks are now the characters themselves (`ozi-audio` 4.4.1).
+- **`ozi:audio-pause` source.** Automatic pauses (another player started, the audio ended, recording started) now
+  report `source: 'api'`; a click still reports `'user'` (`ozi-audio` 4.4.1).
+- **Radio buttons with the same `name` in two forms.** `ozi-validate` looked for the checked radio in the whole
+  page, so a checked radio in one form made a required radio group in another form pass. It now uses the form's
+  own group, like the browser (`ozi-validate` 2.3.1).
+- **`ozi-autocomplete` after `reload()` or `destroy()`.** `destroy()` left the input's listeners attached, so after
+  `reload()` the old instance kept reacting (duplicate remote searches; on blur it rewrote the field). All listeners
+  are now removed, and so is the loading class if a search was running. A key containing a quote no longer breaks
+  reading its `<script>` options (`ozi-autocomplete` 4.2.1).
+
 ## [2.13.1] — 2026-11-30
 
 ### Fixed
@@ -785,7 +804,8 @@ Version 2: every plugin rewritten in plain JavaScript, no jQuery, zero runtime d
 A v1 compatibility ramp (jQuery shims, `zld*` aliases) is included and opt-in. `ozi-copy` and
 `ozi-paste` were discontinued. See the [migration guide](https://oziui.com/en/docs/migration).
 
-[Unreleased]: https://github.com/thomaz-ozi/ozi-ui/compare/v2.13.1...HEAD
+[Unreleased]: https://github.com/thomaz-ozi/ozi-ui/compare/v2.13.2...HEAD
+[2.13.2]: https://github.com/thomaz-ozi/ozi-ui/compare/v2.13.1...v2.13.2
 [2.13.1]: https://github.com/thomaz-ozi/ozi-ui/compare/v2.13.0...v2.13.1
 [2.13.0]: https://github.com/thomaz-ozi/ozi-ui/compare/v2.12.1...v2.13.0
 [2.12.1]: https://github.com/thomaz-ozi/ozi-ui/compare/v2.12.0...v2.12.1
