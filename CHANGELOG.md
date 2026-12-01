@@ -6,6 +6,13 @@ listed where they changed.
 
 ## [Unreleased]
 
+## [2.13.3] — 2026-12-01
+
+### Fixed
+- **Error toast without color on Bootstrap 5.** With the `bootstrap5` theme and no toastr, a `toast` action with
+  `level: 'error'` produced the class `text-bg-error`, which Bootstrap does not have (its red is `danger`), so the
+  toast showed no color. It now uses `text-bg-danger`; with toastr the level is still `error` (`ozi-actions` 2.0.2).
+
 ## [2.13.2] — 2026-12-01
 
 ### Fixed
@@ -804,7 +811,8 @@ Version 2: every plugin rewritten in plain JavaScript, no jQuery, zero runtime d
 A v1 compatibility ramp (jQuery shims, `zld*` aliases) is included and opt-in. `ozi-copy` and
 `ozi-paste` were discontinued. See the [migration guide](https://oziui.com/en/docs/migration).
 
-[Unreleased]: https://github.com/thomaz-ozi/ozi-ui/compare/v2.13.2...HEAD
+[Unreleased]: https://github.com/thomaz-ozi/ozi-ui/compare/v2.13.3...HEAD
+[2.13.3]: https://github.com/thomaz-ozi/ozi-ui/compare/v2.13.2...v2.13.3
 [2.13.2]: https://github.com/thomaz-ozi/ozi-ui/compare/v2.13.1...v2.13.2
 [2.13.1]: https://github.com/thomaz-ozi/ozi-ui/compare/v2.13.0...v2.13.1
 [2.13.0]: https://github.com/thomaz-ozi/ozi-ui/compare/v2.12.1...v2.13.0
