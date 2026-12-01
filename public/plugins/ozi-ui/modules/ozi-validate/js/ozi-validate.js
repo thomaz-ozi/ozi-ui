@@ -2,8 +2,8 @@
  * ------------------------------------------
  * ozi-validate
  * ------------------------------------------
- * Ver: 2.3.0
- * 2026-11-30
+ * Ver: 2.3.1
+ * 2026-12-01
  *
  * Responsabilidade:
  *   - Motor generico de validacao de campos por container
@@ -24,6 +24,11 @@
  * Expoe: OZI.modules.validate, window.oziValidateContainer (compat)
  *
  * Changelog:
+ *   - v2.3.1: [FIX] Rádio procurado no document inteiro (`isValid`/`getValue` do adaptador nativo):
+ *       dois forms na página com o mesmo `name` (status, ativo) se misturavam, e o rádio marcado num
+ *       form validava o outro. Agora o grupo é o do navegador: `form.elements` do próprio form (acha
+ *       também rádio com `form="id"`), ou, fora de form, só os rádios sem form. Achado da análise
+ *       externa de 01/12, pacote 2.13.2.
  *   - v2.3.0: `inspect(el)` (gancho do OZI.inspect, N8, 2.13.0): no campo, adapter, obrigatório,
  *       válido, vazio (nunca o valor, e sem marcar o campo como o `field()` faz); no botão
  *       `data-ozi-validate`, o estado do form (container silencioso). Só leitura.
@@ -190,6 +195,30 @@
         return adapter.nativeElement ? el : _wrapLegacy(el);
     }
 
+    // [2.3.1] rádio marcado do MESMO grupo do navegador: dentro do form do campo (form.elements,
+    // que também acha rádio ligado por `form="id"` e dispensa escapar o nome) ou, fora de form,
+    // só entre os rádios sem form. Antes procurava no document inteiro: dois forms com o mesmo
+    // `name` (status, ativo) se misturavam.
+    function _checkedRadio(el) {
+        var name = el.name;
+        if (!name) return el.checked ? el : null;
+        var i, list;
+        if (el.form) {
+            list = el.form.elements.namedItem(name);
+            if (!list) return el.checked ? el : null;
+            if (list.length === undefined) return list.checked ? list : null;
+            for (i = 0; i < list.length; i++) {
+                if (list[i].type === 'radio' && list[i].checked) return list[i];
+            }
+            return null;
+        }
+        list = document.getElementsByName(name);
+        for (i = 0; i < list.length; i++) {
+            if (list[i].type === 'radio' && !list[i].form && list[i].checked) return list[i];
+        }
+        return null;
+    }
+
     function _call(adapter, method, el, extra) {
         var arg = (adapter === _nativeAdapter) ? el : _adapterArg(adapter, el);
         return extra === undefined ? adapter[method](arg) : adapter[method](arg, extra);
@@ -276,11 +305,7 @@
 
             if (type === 'checkbox') return el.checked;
 
-            if (type === 'radio') {
-                var name = el.name;
-                if (!name) return el.checked;
-                return document.querySelector('[name="' + name + '"]:checked') !== null;
-            }
+            if (type === 'radio') return _checkedRadio(el) !== null;   // [2.3.1] escopo do form
 
             if (type === 'file') {
                 return !!(el.files && el.files.length > 0);
@@ -313,9 +338,7 @@
             }
 
             if (type === 'radio') {
-                var checked = el.name
-                    ? document.querySelector('[name="' + el.name + '"]:checked')
-                    : (el.checked ? el : null);
+                var checked = _checkedRadio(el);   // [2.3.1] escopo do form
                 return checked ? checked.value : null;
             }
 

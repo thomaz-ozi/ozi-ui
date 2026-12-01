@@ -2,10 +2,20 @@
  * ------------------------------------------
  * ozi-audio
  * ------------------------------------------
- * Ver: 4.4.0
- * 2026-11-30
+ * Ver: 4.4.1
+ * 2026-12-01
  *
  * Changelog:
+ *   - v4.4.1: correções da análise externa de 01/12 (pacote 2.13.2):
+ *       - [FIX] Gravação webm do Chrome sai com `duration = Infinity` (o MediaRecorder não grava a
+ *         duração no arquivo): o tempo total mostrava 0:00, a barra não andava e o clique na linha
+ *         do tempo lançava TypeError (`currentTime = Infinity`). `_duration()` usa a duração do
+ *         `<audio>` quando é finita e, na gravação, cai no `recordDuration` medido pelo cronômetro.
+ *       - [FIX] Fallback de ícone em entidade HTML (`'&#9654;'`): o `OZI.helpers.icon` aplica o
+ *         fallback por textContent, então, se o SVG falhasse, aparecia `&#9654;` escrito. Agora o
+ *         caractere de verdade (▶ ❚❚ 🔊 🔇 ● ■), e o caminho sem helper também usa textContent.
+ *       - [FIX] `ozi:audio-pause` com `source:'user'` em pausa automática (outro player começou,
+ *         fim do áudio, início da gravação): agora `'api'` (contrato de eventos v2).
  *   - v4.4.0: `inspect(el)` (gancho do OZI.inspect, N8, 2.13.0): modo, url, tocando, tempo/duração,
  *       gravando, pausado, status; `stale-instance`. Só leitura.
  *   - v4.3.1: achados do manifesto (2.11.7):
@@ -225,8 +235,10 @@
             return;
         }
 
+        // [4.4.1] o SVG vem normalizado do arquivo do pacote; o fallback é texto (textContent)
         _fetchIcon(iconFile).then(function (svg) {
-            el.innerHTML = svg || fallback || '';
+            if (svg) el.innerHTML = svg;
+            else     el.textContent = fallback || '';
         });
     }
 
@@ -432,8 +444,8 @@
         var playIcon  = _el('span', { class: 'ozi-audio__play-icon',  'aria-hidden': 'true' });
         var pauseIcon = _el('span', { class: 'ozi-audio__pause-icon', 'aria-hidden': 'true' });
         _append(this.play, playIcon, pauseIcon);
-        _setIcon(playIcon,  'icon-play.svg',  '&#9654;');
-        _setIcon(pauseIcon, 'icon-pause.svg', '&#10074;&#10074;');
+        _setIcon(playIcon,  'icon-play.svg',  '▶');
+        _setIcon(pauseIcon, 'icon-pause.svg', '❚❚');
 
         this.timeline = _el('div', { class: 'ozi-audio__timeline', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': '0' });
         this.progress = _el('div', { class: 'ozi-audio__progress' });
@@ -452,8 +464,8 @@
             var volOn  = _el('span', { class: 'ozi-audio__volume-on',  'aria-hidden': 'true' });
             var volOff = _el('span', { class: 'ozi-audio__volume-off', 'aria-hidden': 'true' });
             _append(this.volumeBtn, volOn, volOff);
-            _setIcon(volOn,  'icon-volume-on.svg',  '&#128266;');
-            _setIcon(volOff, 'icon-volume-off.svg', '&#128263;');
+            _setIcon(volOn,  'icon-volume-on.svg',  '🔊');
+            _setIcon(volOff, 'icon-volume-off.svg', '🔇');
             this.volumeBar  = _el('div', { class: 'ozi-audio__volume-bar' });
             this.volumeFill = _el('div', { class: 'ozi-audio__volume-fill' });
             this.volumeBar.appendChild(this.volumeFill);
@@ -475,8 +487,8 @@
         var recIdle = _el('span', { class: 'ozi-audio__record-idle-icon', 'aria-hidden': 'true' });
         var recStop = _el('span', { class: 'ozi-audio__record-stop-icon', 'aria-hidden': 'true' });
         _append(this.record, recIdle, recStop);
-        _setIcon(recIdle, 'icon-record.svg', '&#9679;');
-        _setIcon(recStop, 'icon-stop.svg',   '&#9632;');
+        _setIcon(recIdle, 'icon-record.svg', '●');
+        _setIcon(recStop, 'icon-stop.svg',   '■');
         this.ui.appendChild(this.record);
     };
 
@@ -614,10 +626,11 @@
         var h = window.OZI && window.OZI.helpers;
         if (h && typeof h.exclusiveActor === 'function') {
             var prev = h.exclusiveActor('audio-player', this);
-            if (prev && prev !== this && typeof prev.pause === 'function') prev.pause();
+            // [4.4.1] pausa automática (outro player começou): 'api', não 'user'
+            if (prev && prev !== this && typeof prev.pause === 'function') prev.pause('api');
             return;
         }
-        if (_activePlayerInstance && _activePlayerInstance !== this) _activePlayerInstance.pause();
+        if (_activePlayerInstance && _activePlayerInstance !== this) _activePlayerInstance.pause('api');
         _activePlayerInstance = this;
     };
 
@@ -653,16 +666,25 @@
         this.play.setAttribute('aria-label', playing ? _t('audio.pause', 'Pausar') : _t('audio.play', 'Reproduzir'));
     };
 
+    // [4.4.1] duração utilizável: a do <audio> quando é finita; numa gravação (blob do
+    // MediaRecorder, que no Chrome sai com Infinity) cai na medida pelo cronômetro.
+    OziAudio.prototype._duration = function () {
+        var d = this.audio ? this.audio.duration : 0;
+        if (Number.isFinite(d) && d > 0) return d;
+        if (this.playerObjectUrl && this.recordDuration > 0) return this.recordDuration;
+        return 0;
+    };
+
     OziAudio.prototype._onLoadedMetadata = function () {
-        if (this.audio) this._updateTime(this.audio.currentTime || 0, this.audio.duration || 0);
+        if (this.audio) this._updateTime(this.audio.currentTime || 0, this._duration());
     };
 
     OziAudio.prototype._onEnded = function () {
         if (!this.audio) return;
-        this.pause();
+        this.pause('api');   // [4.4.1] fim do áudio não é ação do usuário
         this.audio.currentTime = 0;
         this._updateProgress(0);
-        this._updateTime(0, this.audio.duration || 0);
+        this._updateTime(0, this._duration());
     };
 
     OziAudio.prototype._startPlayerLoop = function () {
@@ -670,7 +692,7 @@
         this._stopPlayerLoop();
         this.playerTimer = setInterval(function () {
             if (!self.audio) return;
-            var c = self.audio.currentTime || 0, d = self.audio.duration || 0;
+            var c = self.audio.currentTime || 0, d = self._duration();
             self._updateProgress(d > 0 ? (c / d) * 100 : 0);
             self._updateTime(c, d);
         }, 250);
@@ -693,14 +715,15 @@
     };
 
     OziAudio.prototype._seekTo = function (e) {
-        if (!this.audio || !this.audio.duration || !this.timeline) return;
+        var d = this._duration();   // [4.4.1] nunca Infinity/NaN (TypeError no currentTime)
+        if (!this.audio || !d || !this.timeline) return;
         var rect = this.timeline.getBoundingClientRect();
         var w = rect.width;
         var x = e.clientX - rect.left;
         var r = w > 0 ? Math.max(0, Math.min(1, x / w)) : 0;
-        this.audio.currentTime = r * this.audio.duration;
+        this.audio.currentTime = r * d;
         this._updateProgress(r * 100);
-        this._updateTime(this.audio.currentTime, this.audio.duration);
+        this._updateTime(r * d, d);
     };
 
     OziAudio.prototype._setVolumeFromEvent = function (e) {
@@ -752,7 +775,7 @@
         // [4.3.1] isRecording so vira true depois do getUserMedia: sem a trava, um 2o
         // clique nesse intervalo abria o microfone de novo (duas gravacoes)
         if (this.isRecording || this._starting) return;
-        if (this.audio && !this.audio.paused) this.pause();
+        if (this.audio && !this.audio.paused) this.pause('api');   // [4.4.1] pausa automática
 
         if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
             this._setStatus(_t('audio.micUnavailable', 'Microfone indisponível'));

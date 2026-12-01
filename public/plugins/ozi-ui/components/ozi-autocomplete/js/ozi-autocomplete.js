@@ -2,10 +2,19 @@
  * ------------------------------------------
  * ozi-autocomplete
  * ------------------------------------------
- * Ver: 4.2.0
- * 2026-11-30
+ * Ver: 4.2.1
+ * 2026-12-01
  *
  * Changelog:
+ *   - v4.2.1: correções da análise externa de 01/12 (pacote 2.13.2):
+ *       - [FIX] `destroy()` só removia o listener do document: os de focus/click/input/keydown/blur
+ *         ficavam no <input>, que continua na página, presos à instância velha. Depois de `reload()`
+ *         (ou destroy + init no mesmo campo) a busca remota saía em dobro e, no blur, a instância
+ *         velha reescrevia o campo com o estado antigo. Agora todo listener passa por `_on()` e o
+ *         destroy remove todos; o blur adiado não roda numa instância destruída.
+ *       - [FIX] destroy no meio de uma busca deixava a classe de carregamento no input.
+ *       - [FIX] Chave com aspas (ou `\`) quebrava o seletor do `<script>` de opções e o init lançava
+ *         SyntaxError (mesmo caso do check 3.0.1): a chave vai escapada (CSS.escape).
  *   - v4.2.0: `inspect(el)` e `inspectRoot(el)` (gancho do OZI.inspect, N8, 2.13.0): valor, rótulo,
  *       aberto, nº de opções; do dropdown gerado a raiz é o input;
  *       `stale-instance`/`duplicate-key`. Só leitura.
@@ -99,6 +108,13 @@
             });
         }
         return el;
+    }
+
+    // [4.2.1] valor de atributo num seletor (CSS.escape; fallback para aspas e barra), como o check 3.0.1
+    function _cssEscape(value) {
+        value = String(value);
+        if (window.CSS && typeof window.CSS.escape === 'function') return window.CSS.escape(value);
+        return value.replace(/["\\]/g, '\\$&');
     }
 
     function _classListOp(el, classString, method) {
@@ -321,7 +337,8 @@
 
     OziAutocomplete.prototype._loadOptions = function () {
         var key = this.key;
-        var sel = 'script[data-ozi-autocomplete-options="' + key + '"]';
+        // [4.2.1] chave escapada: com aspas (ou `\`) o seletor lançava SyntaxError e o init caía
+        var sel = 'script[data-ozi-autocomplete-options="' + _cssEscape(key) + '"]';
 
         var script = null;
         var sib = this.input.nextElementSibling;
@@ -375,17 +392,25 @@
 
     /* ─── EVENTOS ───────────────────────────────── */
 
+    // [4.2.1] todo listener passa por aqui e fica registrado: o destroy() remove todos. Antes só o
+    // do document saía, e os do <input> (que continua na página) seguiam presos à instância velha.
+    OziAutocomplete.prototype._on = function (target, type, fn) {
+        target.addEventListener(type, fn);
+        this._listeners.push([target, type, fn]);
+    };
+
     OziAutocomplete.prototype._bindEvents = function () {
         var self = this;
+        this._listeners = [];
 
         function onFocusOrClick() {
             self._filterAndRender(self.input.value || '');
             self._openDropdown();
         }
-        this.input.addEventListener('focus', onFocusOrClick);
-        this.input.addEventListener('click', onFocusOrClick);
+        this._on(this.input, 'focus', onFocusOrClick);
+        this._on(this.input, 'click', onFocusOrClick);
 
-        this.input.addEventListener('input', function () {
+        this._on(this.input, 'input', function () {
             var text = self.input.value || '';
             if (self.selectedItem && text !== String(self.selectedItem.label || '')) {
                 self.selectedItem = null; self._syncHidden();
@@ -393,17 +418,18 @@
             self._handleInput(text);
         });
 
-        this.input.addEventListener('keydown', function (e) { self._handleKeydown(e); });
+        this._on(this.input, 'keydown', function (e) { self._handleKeydown(e); });
 
-        this.input.addEventListener('blur', function () {
+        this._on(this.input, 'blur', function () {
             setTimeout(function () {
+                if (self._destroyed) return;   // [4.2.1] destroy() dentro dos 120 ms
                 self._syncInputToSelectionOrExactMatch();
                 self._validateUnique();
                 self._closeDropdown();
             }, 120);
         });
 
-        this.dropdown.addEventListener('mousedown', function (e) {
+        this._on(this.dropdown, 'mousedown', function (e) {
             var opt = e.target.closest('.ozi-autocomplete-option');
             if (!opt) return;
             e.preventDefault();
@@ -417,7 +443,7 @@
                 self._closeDropdown();
             }
         };
-        document.addEventListener('click', this._onDocumentClick);
+        this._on(document, 'click', this._onDocumentClick);
     };
 
     /* ─── HANDLE INPUT ──────────────────────────── */
@@ -786,9 +812,16 @@
 
     OziAutocomplete.prototype.destroy = function () {
         this._dbg('destroy() chamado — trace de quem chamou:', undefined, true);
+        this._destroyed = true;
         this._abortRemote();
         if (this.uniqueToast) { this.uniqueToast.remove(); this.uniqueToast = null; }
-        if (this._onDocumentClick) document.removeEventListener('click', this._onDocumentClick);
+        // [4.2.1] todos os listeners (input, dropdown, document), não só o do document
+        (this._listeners || []).forEach(function (l) { l[0].removeEventListener(l[1], l[2]); });
+        this._listeners = [];
+        // [4.2.1] destroy no meio de uma busca deixava o input com a classe de carregamento
+        this.isLoading = false;
+        this.input.classList.remove('ozi-autocomplete-loading');
+        _classListOp(this.input, this._classMap('loading', 'ozi-loading'), 'remove');
         if (this.dropdown) this.dropdown.remove();
         if (this.hidden)   this.hidden.remove();
         if (this.feedback) this.feedback.remove();

@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OZI-UI v2 — Aceite 2.13.2 (audio 4.4.1, validate 2.3.1, autocomplete 4.2.1)</title>
+<style>
+    body { font-family: system-ui, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; }
+    h1 { font-size: 1.2rem; } .pass { color: #15803d; } .fail { color: #b91c1c; }
+    li { margin: .35rem 0; } code { background: #f3f4f6; padding: 0 .3em; border-radius: 3px; }
+    #veredito { font-weight: bold; font-size: 1.1rem; margin-top: 1rem; }
+    .fixtures { border-top: 1px dashed #ddd; margin-top: 1rem; padding-top: 1rem; opacity: .35; }
+    .fixtures > div, .fixtures > form { margin: .5rem 0; width: 420px; }
+</style>
+</head>
+<body>
+<h1>OZI-UI v2 — Aceite <small>(pacote 2.13.2: análise externa de 01/12)</small></h1>
+<p>Seis correções achadas ao conferir no código as análises externas de 01/12. Cada bloco tem o teste
+negativo: a asserção falha no ozi-audio 4.4.0 / ozi-validate 2.3.0 / ozi-autocomplete 4.2.0.
+Gravação com <code>MediaRecorder</code> e <code>getUserMedia</code> falsos.</p>
+<ul id="resultados"></ul>
+<div id="veredito">aguardando boot…</div>
+
+<div class="fixtures">
+    <!-- audio -->
+    <div id="r1" data-ozi-audio="recorder"></div>
+    <div id="p1" data-ozi-audio="player" data-ozi-audio-url="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA="></div>
+    <div id="p2" data-ozi-audio="player" data-ozi-audio-url="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA="></div>
+    <div id="f1" data-ozi-audio="full" data-ozi-audio-url="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA="></div>
+    <div id="iconHost"></div>
+
+    <!-- validate: dois forms com o mesmo name de rádio -->
+    <form id="formA"><label><input type="radio" name="status" value="a" checked> A</label></form>
+    <form id="formB"><label><input id="radioB" type="radio" name="status" value="b" required> B</label></form>
+
+    <!-- autocomplete -->
+    <div id="acHost">
+        <input id="ac1" data-ozi-autocomplete="ac1">
+        <script type="application/json" data-ozi-autocomplete-options="ac1">
+        [{"value":"br","label":"Brasil"},{"value":"us","label":"EUA"}]
+        </script>
+    </div>
+    <div id="acQuote">
+        <input id="ac2" data-ozi-autocomplete='a"b'>
+        <script type="application/json" data-ozi-autocomplete-options='a"b'>
+        [{"value":"1","label":"Um"},{"value":"2","label":"Dois"}]
+        </script>
+    </div>
+</div>
+
+<script>
+    /* ── stubs determinísticos ANTES do ozi.js ── */
+    window.MediaRecorder = function (stream, opts) {
+        this.stream = stream;
+        this.mimeType = (opts && opts.mimeType) || 'audio/webm';
+        this.state = 'inactive';
+        this._l = {};
+    };
+    window.MediaRecorder.isTypeSupported = function () { return true; };
+    window.MediaRecorder.prototype.addEventListener = function (t, f) { (this._l[t] = this._l[t] || []).push(f); };
+    window.MediaRecorder.prototype._fire = function (t, e) { (this._l[t] || []).forEach(function (f) { f(e); }); };
+    window.MediaRecorder.prototype.start = function () {
+        var self = this; self.state = 'recording';
+        setTimeout(function () {
+            self._fire('dataavailable', { data: new Blob([new Uint8Array([1, 2, 3, 4])], { type: self.mimeType }) });
+        }, 0);
+    };
+    window.MediaRecorder.prototype.pause  = function () { this.state = 'paused'; };
+    window.MediaRecorder.prototype.resume = function () { this.state = 'recording'; };
+    window.MediaRecorder.prototype.stop = function () {
+        var self = this; self.state = 'inactive';
+        setTimeout(function () { self._fire('stop', {}); }, 0);
+    };
+    if (!navigator.mediaDevices) navigator.mediaDevices = {};
+    navigator.mediaDevices.getUserMedia = function () {
+        return new Promise(function (r) { setTimeout(r, 30); }).then(function () {
+            return { getTracks: function () { return [{ stop: function () {} }]; } };
+        });
+    };
+</script>
+
+<script src="../plugins/ozi-ui/ozi.js"></script>
+<script>
+    oziConf({ plugins: ['audio', 'autocomplete', 'validate'] });
+
+    var erros = [];
+    window.addEventListener('error', function (ev) {
+        if (ev.message === 'Script error.' && !ev.filename && !ev.lineno) return;
+        erros.push((ev.message || 'error') + ' @ ' + ev.filename + ':' + ev.lineno);
+    });
+
+    function check(nome, ok, extra) {
+        var li = document.createElement('li');
+        li.className = ok ? 'pass' : 'fail';
+        li.textContent = (ok ? '✓ ' : '✗ ') + nome + (extra ? ' — ' + extra : '');
+        document.getElementById('resultados').appendChild(li);
+        return ok;
+    }
+    function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+    function $(id) { return document.getElementById(id); }
+
+    var vered = $('veredito');
+    var watchdog = setTimeout(function () {
+        vered.textContent = '✗ FALHOU — testes não terminaram em 15s';
+        vered.className = 'fail';
+    }, 15000);
+
+    var pauses = [];
+    document.addEventListener('ozi:audio-pause', function (e) { pauses.push({ id: e.target.id, source: e.detail.source }); });
+
+    OZI.ready(function () {
+        (async function () {
+            var todos = true;
+            var audio = OZI.components.audio;
+            var ac    = OZI.components.autocomplete;
+            var val   = OZI.modules.validate;
+            await wait(150);
+
+            // ---- [1] audio: duração Infinity da gravação webm do Chrome ----
+            audio.record('r1'); await wait(150);
+            audio.stopRecord('r1'); await wait(150);
+            var ir = audio.get('r1');
+            ir.recordDuration = 65;   // gravação de 1:05 medida pelo cronômetro
+            Object.defineProperty(ir.audio, 'duration', { configurable: true, get: function () { return Infinity; } });
+            todos = check('[1] _duration() cai no tempo da gravação quando o <audio> diz Infinity',
+                typeof ir._duration === 'function' && ir._duration() === 65, 'duration=' + (ir._duration && ir._duration())) && todos;
+            ir._onLoadedMetadata();
+            todos = check('[1] tempo total mostra 1:05, não 0:00',
+                ir.timeLength && ir.timeLength.textContent === '1:05', 'texto=' + (ir.timeLength && ir.timeLength.textContent)) && todos;
+            var rect = ir.timeline.getBoundingClientRect(), seekErr = null;
+            try { ir._seekTo({ clientX: rect.left + rect.width / 2 }); } catch (e) { seekErr = e; }
+            todos = check('[1] clique na linha do tempo não lança TypeError',
+                seekErr === null, seekErr ? String(seekErr) : null) && todos;
+            todos = check('[1] e posiciona no meio da gravação (~32 s)',
+                rect.width > 0 && Math.abs(ir.audio.currentTime - 32.5) < 2, 'currentTime=' + ir.audio.currentTime + ' largura=' + rect.width) && todos;
+
+            // ---- [2] audio: fallback de ícone sem entidade HTML ----
+            var h = OZI.helpers, fallbacks = [];
+            if (h && typeof h.icon === 'function') {
+                var orig = h.icon;
+                h.icon = function (el, name, opts) {
+                    if (opts && opts.plugin === 'audio') fallbacks.push(String(opts.fallback || ''));
+                    return orig.apply(this, arguments);
+                };
+                $('iconHost').innerHTML = '<div id="iconAudio" data-ozi-audio="full"></div>';
+                audio.init('#iconAudio');
+                h.icon = orig;
+            }
+            todos = check('[2] o audio passa os fallbacks de ícone ao OZI.helpers.icon',
+                fallbacks.length >= 6, fallbacks.length + ' ícones') && todos;
+            todos = check('[2] nenhum fallback é entidade HTML (o helper aplica por textContent)',
+                fallbacks.every(function (f) { return f.indexOf('&#') === -1; }), fallbacks.join(' ')) && todos;
+            todos = check('[2] o do play é o caractere ▶',
+                fallbacks.indexOf('▶') !== -1) && todos;
+
+            // ---- [3] audio: pausa automática sai com source 'api' ----
+            var a1 = audio.get('p1'), a2 = audio.get('p2');
+            if (h && typeof h.exclusiveActor === 'function') h.exclusiveActor('audio-player', a1);
+            pauses = [];
+            a2._pauseOthers();
+            var pp = pauses.filter(function (x) { return x.id === 'p1'; }).pop();
+            todos = check('[3] outro player começou: ozi:audio-pause com source "api"',
+                !!pp && pp.source === 'api', 'source=' + (pp && pp.source)) && todos;
+            pauses = [];
+            a1._onEnded();
+            var pe = pauses.filter(function (x) { return x.id === 'p1'; }).pop();
+            todos = check('[3] fim do áudio: ozi:audio-pause com source "api"',
+                !!pe && pe.source === 'api', 'source=' + (pe && pe.source)) && todos;
+            var f1 = audio.get('f1');
+            Object.defineProperty(f1.audio, 'paused', { configurable: true, get: function () { return false; } });
+            pauses = [];
+            audio.record('f1'); await wait(100);
+            var pr = pauses.filter(function (x) { return x.id === 'f1'; }).pop();
+            todos = check('[3] início da gravação pausa o player com source "api"',
+                !!pr && pr.source === 'api', 'source=' + (pr && pr.source)) && todos;
+            delete f1.audio.paused;
+            audio.stopRecord('f1'); await wait(100);
+            pauses = [];
+            a2.pause();
+            var pu = pauses.filter(function (x) { return x.id === 'p2'; }).pop();
+            todos = check('[3] pause() sem argumento segue "user" (clique)',
+                !!pu && pu.source === 'user', 'source=' + (pu && pu.source)) && todos;
+
+            // ---- [4] validate: rádio no escopo do próprio form ----
+            var rB = val.field($('radioB'));
+            todos = check('[4] rádio obrigatório do form B segue inválido com o form A marcado',
+                rB.valid === false, 'valid=' + rB.valid) && todos;
+            todos = check('[4] e o valor do form B é null (não o "a" do form A)',
+                rB.value === null, 'value=' + rB.value) && todos;
+            var rA = val.field(document.querySelector('#formA input'));
+            todos = check('[4] o form A continua lendo o próprio valor',
+                rA.valid === true && rA.value === 'a', 'valid=' + rA.valid + ' value=' + rA.value) && todos;
+            $('radioB').checked = true;
+            todos = check('[4] marcado no form B, fica válido com o valor "b"',
+                val.field($('radioB')).valid === true && val.field($('radioB')).value === 'b') && todos;
+
+            // ---- [5] autocomplete: destroy remove todos os listeners ----
+            var velha = ac.get('ac1'), chamadasVelha = 0;
+            velha._handleInput = function () { chamadasVelha++; };
+            ac.reload('ac1');
+            var nova = ac.get('ac1');
+            $('ac1').value = 'Br';
+            $('ac1').dispatchEvent(new Event('input', { bubbles: true }));
+            todos = check('[5] depois do reload(), a instância velha não ouve mais o input',
+                chamadasVelha === 0, 'chamadas=' + chamadasVelha) && todos;
+            todos = check('[5] a nova instância segue funcionando (filtrou "Br")',
+                nova !== velha && nova.filteredOptions && nova.filteredOptions.length === 1, 'opções=' + (nova.filteredOptions && nova.filteredOptions.length)) && todos;
+            nova._setLoading(true);
+            ac.destroy('ac1');
+            todos = check('[5] destroy no meio de uma busca tira a classe de carregamento',
+                !$('ac1').classList.contains('ozi-autocomplete-loading') && !$('ac1').classList.contains('ozi-loading'),
+                'class="' + $('ac1').className + '"') && todos;
+
+            // ---- [6] autocomplete: chave com aspas ----
+            var aq = ac.get('a"b');
+            todos = check('[6] chave com aspas inicializa (sem SyntaxError no seletor)',
+                !!aq, aq ? null : 'instância não criada') && todos;
+            todos = check('[6] e lê as opções do <script> da mesma chave',
+                !!aq && aq.options && aq.options.length === 2, 'opções=' + (aq && aq.options && aq.options.length)) && todos;
+
+            todos = check('zero erros JS', erros.length === 0, erros.join(' | ') || null) && todos;
+
+            clearTimeout(watchdog);
+            vered.textContent = todos ? '✓ ACEITE 2.13.2: PASSOU' : '✗ ACEITE 2.13.2: FALHOU';
+            vered.className = todos ? 'pass' : 'fail';
+        })().catch(function (err) {
+            clearTimeout(watchdog);
+            check('exceção não tratada no teste', false, String(err) + (err && err.stack ? ' | ' + err.stack : ''));
+            vered.textContent = '✗ ACEITE 2.13.2: FALHOU (exceção)';
+            vered.className = 'fail';
+        });
+    });
+</script>
+</body>
+</html>
