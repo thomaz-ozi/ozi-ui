@@ -6,6 +6,17 @@ listed where they changed.
 
 ## [Unreleased]
 
+## [2.14.0] — 2026-12-02
+
+### Added
+- **`OZI.ready(fn)` and `OZI.version` with `@oziScripts`.** Until now both existed only when ozi-ui was loaded
+  through `ozi.js` (manual install or CDN); with the Laravel directive there was only the `OZI.isReady` flag. Now
+  the `@oziScripts` boot exposes both, with the same behavior as `ozi.js`: `OZI.ready(fn)` calls `fn(OZI)` once the
+  boot is done (right away if it already is), callbacks run in order, and one that throws is logged without
+  stopping the others. `OZI.version` has the same value in both paths (the `ozi.js` version, `2.2.0`). Useful for
+  app code that runs in a module, such as a Vite bundle (`core/ozi-assets-boot.js` 1.2.0,
+  `core/ozi-assets-ready.js` 1.1.0).
+
 ## [2.13.3] — 2026-12-01
 
 ### Fixed

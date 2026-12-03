@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OZI-UI v2 — Aceite 2.14.0 (OZI.ready e OZI.version no @oziScripts)</title>
+<style>
+    body { font-family: system-ui, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; }
+    h1 { font-size: 1.2rem; } .pass { color: #15803d; } .fail { color: #b91c1c; }
+    li { margin: .35rem 0; } code { background: #f3f4f6; padding: 0 .3em; border-radius: 3px; }
+    #veredito { font-weight: bold; font-size: 1.1rem; margin-top: 1rem; }
+</style>
+</head>
+<body>
+<h1>OZI-UI v2 — Aceite 2.14.0 <small>(<code>OZI.ready</code> e <code>OZI.version</code> no <code>@oziScripts</code>)</small></h1>
+<p>Critério: com o HTML que o <code>@oziScripts</code> emite (sem o <code>ozi.js</code>), <code>OZI.version</code> existe e é
+igual ao do <code>ozi.js</code>; <code>OZI.ready(fn)</code> chamado antes dos plugins espera o fim do boot e recebe o
+<code>OZI</code> com os plugins prontos; chamado depois, roda na hora; um módulo (como o do Vite) também é atendido; um
+callback que lança não impede os outros. Na 2.13.3 <code>OZI.ready</code> e <code>OZI.version</code> não existem nesse caminho.</p>
+<ul id="resultados"></ul>
+<div id="veredito">aguardando boot…</div>
+
+<div id="sel" data-ozi-select="uf"></div>
+<script type="application/json" data-ozi-select-options="uf">[{"value":"SP","label":"São Paulo"}]</script>
+
+<script>
+    var R = { antes: null, ordem: [], erroIsolado: false, modulo: null, encadeia: null, naoFuncao: null };
+    var erros = [];
+    window.addEventListener('error', function (ev) {
+        if (ev.message === 'Script error.' && !ev.filename && !ev.lineno) return;
+        erros.push((ev.message || 'error') + ' @ ' + String(ev.filename || '').split('/').pop() + ':' + ev.lineno);
+    });
+    var avisos = [];
+    var warnOriginal = console.warn;
+    console.warn = function () { avisos.push([].slice.call(arguments).map(String).join(' ')); return warnOriginal.apply(console, arguments); };
+</script>
+
+<!-- ↓ o que o @oziScripts(['select']) emite (OziAssets.php, pacote 2.13), com base relativa -->
+<script src="../plugins/ozi-ui/core/helpers/ozi-helpers.js"></script>
+<script>window.OZI=window.OZI||{components:{},behaviors:{},modules:{},helpers:{},conf:null,lang:null};window.OZI.helpers=window.OziHelpers||window.OZI.helpers||{};window.__oziConfQueue=[];window.oziConf=function(c){(window.__oziConfQueue=window.__oziConfQueue||[]).push(c);};</script>
+<script src="../plugins/ozi-ui/core/ozi-conf.js"></script>
+<script src="../plugins/ozi-ui/core/ozi-theme.js"></script>
+<script src="../plugins/ozi-ui/core/ozi-lang.js"></script>
+<script src="../plugins/ozi-ui/core/ozi-integrations.js"></script>
+<script src="../plugins/ozi-ui/core/ozi-hooks.js"></script>
+<script src="../plugins/ozi-ui/core/ozi-attrs.js"></script>
+<script src="../plugins/ozi-ui/core/ozi-inspect.js"></script>
+<script src="../plugins/ozi-ui/core/ozi-assets-boot.js" data-ozi-base="../plugins/ozi-ui/" data-ozi-locale="pt-BR" data-ozi-debug="1"></script>
+<script>
+    // ANTES dos plugins: o boot ainda não terminou
+    R.versaoCedo = window.OZI && window.OZI.version;
+    if (window.OZI && typeof window.OZI.ready === 'function') {
+        R.encadeia = window.OZI.ready(function (O) {
+            R.ordem.push('primeiro');
+            R.antes = { recebeuOzi: O === window.OZI, isReady: O.isReady === true,
+                        select: !!(O.components && O.components.select), inspect: typeof O.inspect === 'function' };
+        }) === window.OZI;
+        window.OZI.ready(function () { R.ordem.push('lanca'); throw new Error('callback com erro de propósito'); });
+        window.OZI.ready(function () { R.ordem.push('depois-do-erro'); R.erroIsolado = true; });
+        try { window.OZI.ready('não é função'); R.naoFuncao = true; } catch (e) { R.naoFuncao = false; }
+    }
+</script>
+<script src="../plugins/ozi-ui/shared/lang/pt-BR.js"></script>
+<script src="../plugins/ozi-ui/modules/ozi-loaddata/lang/pt-BR.js"></script>
+<script src="../plugins/ozi-ui/components/ozi-select/lang/pt-BR.js"></script>
+<script src="../plugins/ozi-ui/modules/ozi-validate/js/ozi-validate.js"></script>
+<script src="../plugins/ozi-ui/modules/ozi-actions/js/ozi-actions.js"></script>
+<script src="../plugins/ozi-ui/modules/ozi-suggest/js/ozi-suggest.js"></script>
+<script src="../plugins/ozi-ui/modules/ozi-loaddata/js/ozi-loaddata.js"></script>
+<script src="../plugins/ozi-ui/components/ozi-select/js/ozi-select.js"></script>
+<script src="../plugins/ozi-ui/core/ozi-assets-ready.js"></script>
+<!-- ↑ fim do @oziScripts -->
+
+<script type="module">
+    // como um módulo do app compilado pelo Vite (roda depois do parse, antes do DOMContentLoaded)
+    if (window.OZI && typeof window.OZI.ready === 'function') {
+        window.OZI.ready(function (O) { R.modulo = { isReady: O.isReady === true, select: !!O.components.select }; });
+    }
+</script>
+
+<script>
+    function check(nome, ok, extra) {
+        var li = document.createElement('li');
+        li.className = ok ? 'pass' : 'fail';
+        li.textContent = (ok ? '✓ ' : '✗ ') + nome + (extra !== undefined && !ok ? ' — ' + (typeof extra === 'string' ? extra : JSON.stringify(extra)) : '');
+        document.getElementById('resultados').appendChild(li);
+        return ok;
+    }
+    function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+    var vered = document.getElementById('veredito');
+    var watchdog = setTimeout(function () { vered.textContent = '✗ FALHOU — testes não terminaram em 10s'; vered.className = 'fail'; }, 10000);
+
+    (async function () {
+        for (var i = 0; i < 100 && !(window.OZI && window.OZI.isReady); i++) await wait(50);
+        await wait(100);
+        var todos = true;
+        var O = window.OZI;
+        todos = check('boot do @oziScripts terminou (OZI.isReady) sem o ozi.js na página',
+            !!O && O.isReady === true && ![].some.call(document.scripts, function (s) { return /\/ozi\.js(\?|$)/.test(s.src); })) && todos;
+
+        var txt = await fetch('../plugins/ozi-ui/ozi.js').then(function (r) { return r.text(); });
+        var m = /version:\s*'([^']+)'/.exec(txt);
+        var doOziJs = m ? m[1] : null;
+        todos = check('OZI.version existe desde o boot (antes dos plugins) e é igual ao do ozi.js (' + doOziJs + ')',
+            !!doOziJs && R.versaoCedo === doOziJs && O.version === doOziJs, { cedo: R.versaoCedo, agora: O.version, ozijs: doOziJs }) && todos;
+
+        todos = check('OZI.ready existe no caminho @oziScripts', typeof O.ready === 'function') && todos;
+        todos = check('chamado antes dos plugins: esperou o fim do boot e recebeu o OZI com o select carregado',
+            !!R.antes && R.antes.recebeuOzi && R.antes.isReady && R.antes.select && R.antes.inspect, R.antes) && todos;
+        todos = check('a fila roda na ordem de registro', R.ordem.join(',') === 'primeiro,lanca,depois-do-erro', R.ordem) && todos;
+        todos = check('um callback que lança vira aviso no console e não impede os seguintes',
+            R.erroIsolado && avisos.some(function (a) { return /OZI\.ready\(\) callback/.test(a); }), avisos) && todos;
+        todos = check('OZI.ready devolve o OZI (encadeável) e ignora o que não é função',
+            R.encadeia === true && R.naoFuncao === true, { encadeia: R.encadeia, naoFuncao: R.naoFuncao }) && todos;
+        todos = check('um <script type="module"> (como o do Vite) é atendido com o boot pronto',
+            !!R.modulo && R.modulo.isReady && R.modulo.select, R.modulo) && todos;
+
+        var agora = null;
+        var ret = O.ready(function (X) { agora = X; });
+        todos = check('chamado depois do boot: roda na hora (síncrono)', agora === O && ret === O) && todos;
+        todos = check('a fila foi esvaziada', Array.isArray(O._readyCallbacks) && O._readyCallbacks.length === 0, O._readyCallbacks && O._readyCallbacks.length) && todos;
+        todos = check('o select montou normalmente', !!document.querySelector('#sel .ozi-select-ui')) && todos;
+        todos = check('sem erro de JS (o erro do callback de propósito foi capturado)', erros.length === 0, erros) && todos;
+
+        clearTimeout(watchdog);
+        vered.textContent = todos ? '✓ PASSOU' : '✗ FALHOU';
+        vered.className = todos ? 'pass' : 'fail';
+    })();
+</script>
+</body>
+</html>

@@ -2,8 +2,15 @@
  *  ------------------------------------------
  *  ozi-assets-boot
  *  ------------------------------------------
- *  Ver: 1.1.0
- *  2026-11-22
+ *  Ver: 1.2.0
+ *  2026-12-02
+ *
+ *  v1.2.0 (pacote 2.14.0, B39 da v3 antecipada) — `OZI.version` e `OZI.ready(fn)` também no
+ *    caminho @oziScripts, como no ozi.js. `OZI.version` é a versão do ozi.js (o mesmo valor nos
+ *    dois caminhos, decisão do autor em 02/12; o aceite-oziscripts-ready confere contra o ozi.js).
+ *    `OZI.ready(fn)` chama fn(OZI) na hora se o boot já terminou, senão enfileira em
+ *    OZI._readyCallbacks; quem dispara a fila é o core/ozi-assets-ready.js. Se o ozi.js já tiver
+ *    definido os dois (página com os dois caminhos), nada é sobrescrito.
  *
  *  v1.1.0 — lê `data-ozi-debug` da própria tag (o OziAssets.php emite "1"/"0" a partir do
  *    APP_DEBUG) e grava em OZI.appDebug: o aviso OZI-W001 do core/ozi-attrs.js segue o APP_DEBUG
@@ -39,6 +46,19 @@
         { components: {}, behaviors: {}, modules: {}, helpers: {}, conf: null, lang: null };
 
     OZI.helpers = window.OziHelpers || OZI.helpers || {};
+
+    // v1.2.0: mesmo contrato do ozi.js. Manter VERSION igual ao `version` do ozi.js (o aceite confere).
+    var VERSION = '2.2.0';
+    if (!OZI.version) OZI.version = VERSION;
+    if (!OZI._readyCallbacks) OZI._readyCallbacks = [];
+    if (typeof OZI.ready !== 'function') {
+        OZI.ready = function (callback) {
+            if (typeof callback !== 'function') return this;
+            if (this.isReady) callback(this);
+            else this._readyCallbacks.push(callback);
+            return this;
+        };
+    }
 
     // v1.1.0: APP_DEBUG do Laravel → aviso de atributo desconhecido (core/ozi-attrs.js, #25)
     if (debug === '1' || debug === '0') OZI.appDebug = (debug === '1');
