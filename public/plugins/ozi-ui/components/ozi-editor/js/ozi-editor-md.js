@@ -36,7 +36,7 @@
  *         `_sanitizeHtml` no ozi-editor.js (`_convertIn`), que valida o
  *         esquema do `href` — a conversao aqui nao duplica essa checagem.
  * [2.1.0] Fase 1 da nova leva de ferramentas do ozi-editor (~13 ferramentas
- *         planejadas, ver ozi-ui-docs/horizonte/roadmap): conversores pra
+ *         planejadas, ver ozi-ui-docs/v2/roadmap): conversores pra
  *         `strike` (~~texto~~ ↔ <s>), `quote` (> linha ↔ <blockquote>) e
  *         `hr` (--- ↔ <hr>) — os 3 subconjuntos que ja tem sintaxe MD nativa
  *         entre as ferramentas simples desta fase. `color`/`highlight` (fase

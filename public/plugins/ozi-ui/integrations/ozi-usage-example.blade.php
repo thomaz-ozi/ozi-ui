@@ -142,7 +142,7 @@ oziConf({
 
 {{-- ⚠️ ozi-copy / ozi-paste foram DESCONTINUADOS no corte 2.0.0 (uso medido = zero).
      O exemplo que existia aqui foi removido. Substitutos: receitas Alpine, em
-     ozi-ui-docs/dev/_meta/receitas-alpine.md. O código segue na tag v1-final. --}}
+     ozi-ui-docs/v2/referencia/_meta/receitas-alpine.md. O código segue na tag v1-final. --}}
 
 
 {{-- CHECKBOXES hierárquicos --}}

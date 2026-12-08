@@ -274,7 +274,7 @@
  *       (botao `--scroll-next` reusa o mesmo arquivo via `rotate(180deg)`,
  *       mesmo padrao do chevron do colapso).
  *   - v4.5.0: [FEAT] Toolbar responsiva — modo Colapso (ver
- *       ozi-ui-docs/horizonte/roadmap/ozi-editor-toolbar-responsiva.md):
+ *       ozi-ui-docs/v2/roadmap/ozi-editor-toolbar-responsiva.md):
  *       atributos `data-ozi-editor-tools-{sm,md,lg,xl,xxl}` (string de layout
  *       COMPLETA e independente por breakpoint, min-width estilo Bootstrap —
  *       `-sm` vale da largura sm pra cima). Sintaxe nova `{-,...}`/`{+,...}`
@@ -311,10 +311,10 @@
  *       instancia de cada tool (cenario de hoje) — validado sem regressao
  *       nos aceites existentes antes de introduzir a feature nova.
  *   - v4.4.0: [FEAT] Fase 3 da nova leva de ferramentas (ver
- *       ozi-ui-docs/horizonte/roadmap/ozi-editor-nova-leva-ferramentas.md):
+ *       ozi-ui-docs/v2/roadmap/ozi-editor-nova-leva-ferramentas.md):
  *       sanitizador HTML extraido para modules/ozi-editor-sanitize.js (modulo
  *       puro, mesmo perfil de ozi-password-rules — ver
- *       ozi-ui-docs/horizonte/roadmap/ozi-editor-subdivisao.md). `_sanitizeHtml`/
+ *       ozi-ui-docs/v3/roadmap/ozi-editor-subdivisao.md). `_sanitizeHtml`/
  *       `_isSafeUrl` viram wrappers finos que delegam a `window.OziEditorSanitize`
  *       e falham alto (throw) se o modulo nao carregou — nenhum call-site interno
  *       mudou. `editor` passa a depender de `editor-sanitize` no `_pluginMap`
@@ -346,7 +346,7 @@
  *       mesmo evento (a `<img>` clicada nao esta dentro do wrap do trigger
  *       da toolbar).
  *   - v4.3.0: [FEAT] Fase 2 da nova leva de ferramentas (ver
- *       ozi-ui-docs/horizonte/roadmap/ozi-editor-nova-leva-ferramentas.md):
+ *       ozi-ui-docs/v2/roadmap/ozi-editor-nova-leva-ferramentas.md):
  *       Passo 0 — mecanica de popover (wrap+trigger+outside-click+aria-expanded,
  *       mutuamente exclusivo entre popovers abertos) extraida dos dropdowns de
  *       heading/classes para `_registerPopover`/`_togglePopover`/
@@ -377,7 +377,7 @@
  *       Fora de escopo desta fase (roadmap): skin `clarity` do editor, `image`
  *       e subdivisao do sanitizador (Fase 3).
  *   - v4.2.0: [FEAT] Fase 1 da nova leva de ferramentas (ver
- *       ozi-ui-docs/horizonte/roadmap — plano de 3 fases simples/media/pesada):
+ *       ozi-ui-docs/v2/roadmap — plano de 3 fases simples/media/pesada):
  *       6 ferramentas simples + contador. `strike` (execCmd generico
  *       strikeThrough), `justify` (via _applyTextAlign, mesmo padrao de
  *       left/center/right — sanitizador ja tinha 'justify' na lista de aligns
@@ -812,7 +812,7 @@
     /* ─────────────────────────────────────────────
      * [7] SANITIZACAO DE HTML — delegado a ozi-editor-sanitize.js (Fase 3,
      * extracao do sanitizador como modulo isolado testavel; ver
-     * ozi-ui-docs/horizonte/roadmap/ozi-editor-subdivisao.md). Wrappers finos
+     * ozi-ui-docs/v3/roadmap/ozi-editor-subdivisao.md). Wrappers finos
      * mantem os mesmos nomes/chamadas internas de antes da extracao — nenhum
      * call-site precisou mudar. Falha ALTO (throw) se o modulo nao carregou:
      * sanitizacao e codigo de seguranca, preferivel quebrar visivel a rodar

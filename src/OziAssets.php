@@ -10,7 +10,7 @@ class OziAssets
 
     /*
      | v2 (2026-07-17): copy/paste descontinuados (fora das listas — substitutos
-     | são receitas Alpine, ver ozi-ui-docs/dev/_meta/receitas-alpine.md).
+     | são receitas Alpine, ver ozi-ui-docs/v2/referencia/_meta/receitas-alpine.md).
      | Ordem espelha a load order documentada: modules → components → behaviors.
      | As listas são verificadas contra o _pluginMap do ozi-conf.js (fonte única)
      | pelo comando `php artisan ozi:check`.

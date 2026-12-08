@@ -9,7 +9,7 @@
  *   - Ponte de compatibilidade v1: escuta o evento jQuery customizado
  *     'oziCheck:initFetched' (integração legada, pre-OZI.hooks) e delega
  *     para OZI.components.check.refresh(). Documentado em
- *     ozi-ui-docs/dev/components/ozi-check/description.md.
+ *     ozi-ui-docs/v2/referencia/components/ozi-check/description.md.
  *
  * O que NAO faz:
  *   - Nao roda se jQuery nao estiver presente na pagina (no-op)

@@ -18,7 +18,7 @@
  *   - Nao decide QUANDO sanitizar — so oferece a funcao
  *
  * Origem: extraido de components/ozi-editor/js/ozi-editor.js (Fase 3 da nova
- *   leva de ferramentas, ver ozi-ui-docs/horizonte/roadmap/
+ *   leva de ferramentas, ver ozi-ui-docs/v3/roadmap/
  *   ozi-editor-subdivisao.md — "extrair quando a peca tiver razao
  *   independente de mudar": `<img src>` e a primeira tag que abre superficie
  *   de ataque nova de verdade no sanitizador, gatilho da extracao). Migracao

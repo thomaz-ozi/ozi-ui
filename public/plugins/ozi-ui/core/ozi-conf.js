@@ -32,7 +32,7 @@
  *    outro subsistema.
  *  v3.0.1 — [FIX] entrada `editor-sanitize` no _pluginMap/_allPlugins (módulo
  *    puro extraído do ozi-editor, Fase 3 da nova leva de ferramentas — ver
- *    ozi-ui-docs/horizonte/roadmap/ozi-editor-subdivisao.md); `editor` passa a
+ *    ozi-ui-docs/v3/roadmap/ozi-editor-subdivisao.md); `editor` passa a
  *    declarar `deps: ['validate', 'editor-sanitize']`. Sem mudança de
  *    comportamento do próprio ozi-conf — bump patch por ser só adição de
  *    entrada no mapa, não mudança de contrato.
@@ -263,7 +263,7 @@
 
         // 'copy' e 'paste' ARQUIVADOS no corte 2.0.0 — descontinuados na v2
         // (uso zero medido na F0). Substitutos: receitas Alpine em
-        // ozi-ui-docs/dev/_meta/receitas-alpine.md. Codigo na tag v1-final.
+        // ozi-ui-docs/v2/referencia/_meta/receitas-alpine.md. Codigo na tag v1-final.
 
         'toggle': {
             deps: [],

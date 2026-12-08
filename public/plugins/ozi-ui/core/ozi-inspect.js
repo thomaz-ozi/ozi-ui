@@ -18,7 +18,7 @@
  *     componente REALMENTE entendeu, para conferir pelo console (pessoa ou agente). Para cada
  *     componente: configuração efetiva com a origem de cada valor, problemas daquele elemento,
  *     estado e os últimos eventos. Sem alvo: o resumo da página.
- *   - Desenho fechado com o autor em 2026-11-29 (ozi-ui-docs/horizonte/roadmap/ozi-inspect-n8.md,
+ *   - Desenho fechado com o autor em 2026-11-29 (ozi-ui-docs/v2/roadmap/ozi-inspect-n8.md,
  *     decisões D1–D11).
  *
  * Como funciona:

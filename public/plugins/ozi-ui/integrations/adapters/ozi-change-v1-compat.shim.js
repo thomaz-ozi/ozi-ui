@@ -12,7 +12,7 @@
  *     2 arquivos do Central RH:
  *       - candidate-list.blade.php:754
  *       - profile/edit.blade.php:388
- *     (ver ozi-ui-docs/horizonte/roadmap/ozi-ui-v2-f0-inventario-centralrh.md §2)
+ *     (ver ozi-ui-docs/v2/historico/ozi-ui-v2-f0-inventario-centralrh.md §2)
  *
  * O que NAO faz:
  *   - Nao substitui o contrato v2 — so espelha para quem ainda nao migrou
