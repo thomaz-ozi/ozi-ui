@@ -2,10 +2,11 @@
  * ------------------------------------------
  * ozi-inspect
  * ------------------------------------------
- * Ver: 1.0.1
- * 2026-11-30
+ * Ver: 1.0.2
+ * 2026-12-08
  *
  * Changelog:
+ *   - v1.0.2: [FIX] `OZI.inspect.version` dizia 1.0.0 desde a 1.0.1; agora acompanha o cabeçalho.
  *   - v1.0.1 (pacote 2.13.1): `data-ozi-required=""` ganha mensagem própria (`requiredEmpty`, problema
  *       A2): diz que ali vale NÃO obrigatório e que no ozi-select/ozi-autocomplete o mesmo vazio torna o
  *       campo obrigatório (decisão do autor em 30/11: só avisar na 2.x; unificar fica para a v3). A dica
@@ -751,7 +752,7 @@
     // ─────────────────────────────────────────────
 
     inspect._events = _events;   // para os aceites
-    inspect.version = '1.0.0';
+    inspect.version = '1.0.2';
     window.OziInspect = inspect;
     // só se pendura num OZI que já existe: criar um parcial aqui quebraria a ponte do @oziScripts
     // e o boot do ozi.js (que fazem `window.OZI = window.OZI || {...}`)
