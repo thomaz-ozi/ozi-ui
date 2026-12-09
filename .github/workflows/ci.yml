@@ -1,9 +1,9 @@
 name: CI
 
-# Só o master (branch único desde 2026-11-29; a v2 foi fundida nele).
+# Linha 2.x (corte da v3 em 2026-12-08: master -> 2.x; o master fica só durante a troca).
 on:
   push:
-    branches: [master]
+    branches: [master, 2.x]
   pull_request:
 
 jobs:

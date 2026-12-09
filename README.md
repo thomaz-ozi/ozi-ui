@@ -1,7 +1,7 @@
 # ozi-ui
 
 [![Latest Version](https://img.shields.io/packagist/v/ozi-ui/core.svg?label=packagist)](https://packagist.org/packages/ozi-ui/core)
-[![Tests](https://github.com/thomaz-ozi/ozi-ui/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/thomaz-ozi/ozi-ui/actions/workflows/ci.yml)
+[![Tests](https://github.com/thomaz-ozi/ozi-ui/actions/workflows/ci.yml/badge.svg?branch=2.x)](https://github.com/thomaz-ozi/ozi-ui/actions/workflows/ci.yml)
 [![Downloads](https://img.shields.io/packagist/dt/ozi-ui/core.svg)](https://packagist.org/packages/ozi-ui/core)
 [![PHP](https://img.shields.io/packagist/php-v/ozi-ui/core.svg)](https://packagist.org/packages/ozi-ui/core)
 [![License](https://img.shields.io/packagist/l/ozi-ui/core.svg)](LICENSE)
@@ -17,7 +17,7 @@ React and Inertia. Planning a large project? Read
 [Adopting in a large project](https://oziui.com/en/docs/adoption).
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/thomaz-ozi/ozi-ui/master/.github/art/select.png" alt="ozi-select: single and grouped multiple select with search" width="760">
+  <img src="https://raw.githubusercontent.com/thomaz-ozi/ozi-ui/2.x/.github/art/select.png" alt="ozi-select: single and grouped multiple select with search" width="760">
 </p>
 
 ## Quick start
@@ -87,7 +87,7 @@ colors, tables, images, source mode, undo/redo. Output is sanitized.
 ```
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/thomaz-ozi/ozi-ui/master/.github/art/editor.png" alt="ozi-editor with a full toolbar" width="760">
+  <img src="https://raw.githubusercontent.com/thomaz-ozi/ozi-ui/2.x/.github/art/editor.png" alt="ozi-editor with a full toolbar" width="760">
 </p>
 
 ### ozi-validate
@@ -117,7 +117,7 @@ button to block the submission (click or Enter) while the form is invalid.
 Native fields use `data-ozi-required`; a select uses `data-ozi-select-required`.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/thomaz-ozi/ozi-ui/master/.github/art/validate.png" alt="ozi-validate showing valid and invalid fields" width="760">
+  <img src="https://raw.githubusercontent.com/thomaz-ozi/ozi-ui/2.x/.github/art/validate.png" alt="ozi-validate showing valid and invalid fields" width="760">
 </p>
 
 ### ozi-loaddata

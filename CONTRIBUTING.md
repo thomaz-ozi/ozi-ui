@@ -33,7 +33,8 @@ node tests/aceites/run.mjs       # JS: browser acceptance pages (Node 22+ and Ch
 ```
 
 The acceptance runner has no npm dependencies; it finds Chrome or Edge on its own, or use
-`BROWSER=/path/to/browser`. Work happens on the `v2` branch; `master` follows it at each release.
+`BROWSER=/path/to/browser`. The `2.x` branch is the stable line (bug and security fixes);
+3.x development happens on the `3.x` branch of the development repository `thomaz-ozi/ozi-ui-next`.
 
 The JavaScript has no build step: files under `public/plugins/ozi-ui/` are what ships.
 
